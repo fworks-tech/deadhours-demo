@@ -13,6 +13,9 @@ func _ready() -> void:
 		"test_story_validator",
 		"test_validator_fallback_entry_fixture",
 		"test_declared_start",
+		"test_story_tools_declared_entry",
+		"test_story_path_counts_are_path_dependent",
+		"test_story_path_counts_are_linear_for_dags",
 		"test_save_roundtrip_and_backup",
 		"test_v1_migration",
 		"test_v1_chapter_zero_migration",
@@ -83,6 +86,69 @@ func test_declared_start() -> bool:
 	}}}}
 	check(StoryManager.get_entry_checkpoint_id() == "ch1_start", "declared start beats first checkpoint")
 	StoryManager.load_story_data()
+	return true
+
+func test_story_tools_declared_entry() -> bool:
+	var story := {"start_checkpoint": "ch1_live", "chapters": {"1": {"checkpoints": {
+		"ch1_unused": {},
+		"ch1_live": {"next": "ch1_next"},
+		"ch1_next": {},
+	}}}}
+	check(StoryTools.get_orphan_checkpoints("", story) == ["ch1_unused"],
+		"default reachability starts at the declared runtime entry")
+	check(not "ch1_unused" in StoryTools.get_orphan_checkpoints("ch1_unused", story),
+		"explicit reachability start is preserved")
+	check(StoryTools.get_reachable_checkpoints("", {"chapters": {"1": null}}).is_empty(),
+		"invalid lowest chapter does not break reachability")
+	check(StoryTools.get_reachable_checkpoints("", {"chapters": {"1": {"checkpoints": null}}}).is_empty(),
+		"invalid checkpoint collection does not break reachability")
+	var empty_declared := {"start_checkpoint": "empty", "chapters": {"1": {"checkpoints": {
+		"fallback": {}, "empty": {},
+	}}}}
+	check(StoryTools.get_orphan_checkpoints("", empty_declared) == ["empty"],
+		"empty declared checkpoint falls back to the chapter entry")
+	return true
+
+func test_story_path_counts_are_path_dependent() -> bool:
+	var first_graph := {"chapters": {"1": {"checkpoints": {
+		"S": {"choices": [{"next": "A"}, {"next": "B"}]},
+		"A": {"choices": [{"next": "B"}, {"next": "T"}]},
+		"B": {"next": "A"},
+		"T": {"type": "end"},
+	}}}}
+	check(StoryTools.count_paths_to_ending("T", "S", first_graph) == 2,
+		"path count excludes a cycle reached through one ancestor")
+	var second_graph := {"chapters": {"1": {"checkpoints": {
+		"S": {"choices": [{"next": "A"}, {"next": "B"}]},
+		"A": {"choices": [{"next": "B"}, {"next": "T"}]},
+		"B": {"choices": [{"next": "A"}, {"next": "T"}]},
+		"T": {"type": "end"},
+	}}}}
+	check(StoryTools.count_paths_to_ending("T", "S", second_graph) == 4,
+		"path count does not reuse counts from a different ancestor path")
+	return true
+
+func test_story_path_counts_are_linear_for_dags() -> bool:
+	var checkpoints := {"T": {"type": "end"}}
+	checkpoints["S"] = {"choices": [{"next": "L0_A"}, {"next": "L0_B"}]}
+	for layer in range(25):
+		for branch in ["A", "B"]:
+			var id := "L%d_%s" % [layer, branch]
+			if layer == 24:
+				checkpoints[id] = {"next": "T"}
+			else:
+				checkpoints[id] = {"choices": [
+					{"next": "L%d_A" % (layer + 1)},
+					{"next": "L%d_B" % (layer + 1)},
+				]}
+	checkpoints["dead_a"] = {"next": "dead_b"}
+	checkpoints["dead_b"] = {"next": "dead_a"}
+	checkpoints["S"]["choices"].append({"next": "dead_a"})
+	checkpoints["T"]["next"] = "S"
+	checkpoints["bad"] = null
+	var story := {"chapters": {"1": {"checkpoints": checkpoints}}}
+	check(StoryTools.count_paths_to_ending("T", "S", story) == (1 << 25),
+		"branching DAG path count uses checkpoint memoization")
 	return true
 
 func test_save_roundtrip_and_backup() -> bool:

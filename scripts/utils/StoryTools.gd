@@ -58,6 +58,27 @@ static func get_checkpoint_choices(cp_id: String, story_data: Dictionary = {}) -
 					return cp.get("choices", []).duplicate(true)
 	return []
 
+## Returns the runtime entry checkpoint, or the first checkpoint in the
+## lowest-numbered chapter when no valid start_checkpoint is declared.
+static func _default_start_id(data: Dictionary, all_cps: Dictionary) -> String:
+	var declared: String = data.get("start_checkpoint", "")
+	if not declared.is_empty() and all_cps.has(declared):
+		var declared_checkpoint: Variant = all_cps[declared]
+		if declared_checkpoint is Dictionary and not declared_checkpoint.is_empty():
+			return declared
+	var chapters: Dictionary = data.get("chapters", {})
+	var keys := chapters.keys()
+	keys.sort_custom(func(a, b): return int(str(a)) < int(str(b)))
+	if keys.is_empty():
+		return ""
+	var chapter: Variant = chapters[keys[0]]
+	if not chapter is Dictionary:
+		return ""
+	var checkpoints: Variant = chapter.get("checkpoints", {})
+	if not checkpoints is Dictionary or checkpoints.is_empty():
+		return ""
+	return str(checkpoints.keys()[0])
+
 ## Returns an Array of checkpoint IDs reachable starting from entry points.
 static func get_reachable_checkpoints(start_id: String = "", story_data: Dictionary = {}) -> Array[String]:
 	var data := load_story_dict(story_data)
@@ -68,14 +89,9 @@ static func get_reachable_checkpoints(start_id: String = "", story_data: Diction
 		if all_cps.has(start_id):
 			starts.append(start_id)
 	else:
-		# Use initial checkpoint of each chapter as starting seeds
-		var chapters: Dictionary = data.get("chapters", {})
-		for ch_key in chapters:
-			var ch = chapters[ch_key]
-			if ch is Dictionary:
-				var cps = ch.get("checkpoints", {})
-				if cps is Dictionary and not cps.is_empty():
-					starts.append(str(cps.keys()[0]))
+		var default_start := _default_start_id(data, all_cps)
+		if not default_start.is_empty():
+			starts.append(default_start)
 	
 	var visited: Dictionary = {}
 	var queue: Array[String] = []
@@ -139,7 +155,7 @@ static func get_all_endings(story_data: Dictionary = {}) -> Array:
 				for cp_id in cps:
 					var cp = cps[cp_id]
 					if cp is Dictionary and cp.get("type", "") == "end":
-						var ending_info := cp.duplicate(true)
+						var ending_info: Dictionary = cp.duplicate(true)
 						ending_info["id"] = str(cp_id)
 						ending_info["chapter"] = str(ch_key)
 						endings.append(ending_info)
@@ -149,46 +165,129 @@ static func get_all_endings(story_data: Dictionary = {}) -> Array:
 static func count_paths_to_ending(ending_id: String, start_id: String = "ch1_start", story_data: Dictionary = {}) -> int:
 	var data := load_story_dict(story_data)
 	var all_cps: Dictionary = _get_all_checkpoints_dict(data)
-	
+
 	if not all_cps.has(start_id) or not all_cps.has(ending_id):
 		return 0
-	
-	var memo: Dictionary = {}
-	var visited_in_path: Dictionary = {}
-	
-	return _count_paths_dfs(start_id, ending_id, all_cps, memo, visited_in_path)
+	var can_reach_target := _nodes_reaching_target(ending_id, all_cps)
+	if not can_reach_target.has(start_id):
+		return 0
 
-static func _count_paths_dfs(curr_id: String, target_id: String, all_cps: Dictionary, memo: Dictionary, visited: Dictionary) -> int:
+	# Checkpoint-keyed memoization is valid only for acyclic reachable graphs.
+	# Cyclic graphs keep the path-sensitive traversal so a partial count is
+	# never reused across different ancestor paths.
+	if _is_acyclic(start_id, ending_id, all_cps, can_reach_target):
+		var memo: Dictionary = {}
+		return _count_paths_dag_dfs(start_id, ending_id, all_cps, memo, can_reach_target)
+	var visited_in_path: Dictionary = {}
+	return _count_paths_dfs(start_id, ending_id, all_cps, visited_in_path)
+
+static func _nodes_reaching_target(target_id: String, all_cps: Dictionary) -> Dictionary:
+	var reverse: Dictionary = {}
+	for checkpoint_id in all_cps:
+		var value: Variant = all_cps.get(checkpoint_id, {})
+		if not value is Dictionary:
+			continue
+		var cp: Dictionary = value
+		if cp.has("next"):
+			var next_id: String = str(cp.get("next", ""))
+			if not next_id.is_empty() and all_cps.has(next_id):
+				if not reverse.has(next_id):
+					reverse[next_id] = []
+				reverse[next_id].append(checkpoint_id)
+		if cp.has("choices") and cp["choices"] is Array:
+			for choice in cp["choices"]:
+				if choice is Dictionary:
+					var choice_next: String = str(choice.get("next", ""))
+					if not choice_next.is_empty() and all_cps.has(choice_next):
+						if not reverse.has(choice_next):
+							reverse[choice_next] = []
+						reverse[choice_next].append(checkpoint_id)
+	var reachable: Dictionary = {target_id: true}
+	var queue: Array[String] = [target_id]
+	while not queue.is_empty():
+		var current: String = queue.pop_front()
+		for parent in reverse.get(current, []):
+			if not reachable.has(parent):
+				reachable[parent] = true
+				queue.append(parent)
+	return reachable
+
+static func _is_acyclic(start_id: String, target_id: String, all_cps: Dictionary, can_reach_target: Dictionary) -> bool:
+	return _visit_for_cycle(start_id, target_id, all_cps, {}, can_reach_target)
+
+static func _visit_for_cycle(curr_id: String, target_id: String, all_cps: Dictionary, state: Dictionary, can_reach_target: Dictionary) -> bool:
+	if curr_id == target_id:
+		state[curr_id] = 2
+		return true
+	var mark: int = state.get(curr_id, 0)
+	if mark == 1:
+		return false
+	if mark == 2:
+		return true
+	state[curr_id] = 1
+	var cp: Dictionary = all_cps.get(curr_id, {})
+	if cp.has("next"):
+		var next_id: String = str(cp.get("next", ""))
+		if not next_id.is_empty() and all_cps.has(next_id) and can_reach_target.has(next_id):
+			if not _visit_for_cycle(next_id, target_id, all_cps, state, can_reach_target):
+				return false
+	if cp.has("choices") and cp["choices"] is Array:
+		for choice in cp["choices"]:
+			if choice is Dictionary:
+				var choice_next: String = str(choice.get("next", ""))
+				if not choice_next.is_empty() and all_cps.has(choice_next) and can_reach_target.has(choice_next):
+					if not _visit_for_cycle(choice_next, target_id, all_cps, state, can_reach_target):
+						return false
+	state[curr_id] = 2
+	return true
+
+static func _count_paths_dag_dfs(curr_id: String, target_id: String, all_cps: Dictionary, memo: Dictionary, can_reach_target: Dictionary) -> int:
 	if curr_id == target_id:
 		return 1
-	
-	if visited.has(curr_id):
-		# Prevent infinite loop in non-DAG graphs
-		return 0
-	
 	if memo.has(curr_id):
 		return memo[curr_id]
-	
+	var total_paths := 0
+	var cp: Dictionary = all_cps.get(curr_id, {})
+	if cp.has("next"):
+		var next_id: String = str(cp.get("next", ""))
+		if not next_id.is_empty() and all_cps.has(next_id) and can_reach_target.has(next_id):
+			total_paths += _count_paths_dag_dfs(next_id, target_id, all_cps, memo, can_reach_target)
+	if cp.has("choices") and cp["choices"] is Array:
+		for choice in cp["choices"]:
+			if choice is Dictionary:
+				var choice_next: String = str(choice.get("next", ""))
+				if not choice_next.is_empty() and all_cps.has(choice_next) and can_reach_target.has(choice_next):
+					total_paths += _count_paths_dag_dfs(choice_next, target_id, all_cps, memo, can_reach_target)
+	memo[curr_id] = total_paths
+	return total_paths
+
+static func _count_paths_dfs(curr_id: String, target_id: String, all_cps: Dictionary, visited: Dictionary) -> int:
+	if curr_id == target_id:
+		return 1
+
+	if visited.has(curr_id):
+		# Prevent infinite loops in non-DAG graphs.
+		return 0
+
 	visited[curr_id] = true
 	var total_paths := 0
 	var cp: Dictionary = all_cps.get(curr_id, {})
-	
+
 	# Linear next link
 	if cp.has("next"):
 		var next_id: String = str(cp.get("next", ""))
 		if not next_id.is_empty() and all_cps.has(next_id):
-			total_paths += _count_paths_dfs(next_id, target_id, all_cps, memo, visited)
-	
+			total_paths += _count_paths_dfs(next_id, target_id, all_cps, visited)
+
 	# Choice links
 	if cp.has("choices") and cp["choices"] is Array:
 		for choice in cp["choices"]:
 			if choice is Dictionary:
 				var c_next: String = str(choice.get("next", ""))
 				if not c_next.is_empty() and all_cps.has(c_next):
-					total_paths += _count_paths_dfs(c_next, target_id, all_cps, memo, visited)
-	
+					total_paths += _count_paths_dfs(c_next, target_id, all_cps, visited)
+
 	visited.erase(curr_id)
-	memo[curr_id] = total_paths
 	return total_paths
 
 ## Exports the story graph layout as a Dictionary for visualization or graph exporters.
