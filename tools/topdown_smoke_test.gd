@@ -70,6 +70,11 @@ func _ready() -> void:
 
 	if _failed:
 		get_tree().quit(1)
-	else:
-		print("SMOKE: OK")
-		get_tree().quit(0)
+		return
+
+	mission.queue_free()
+	packed = null
+	await get_tree().create_timer(0.7).timeout
+	await get_tree().process_frame
+	print("SMOKE: OK")
+	get_tree().quit(0)
