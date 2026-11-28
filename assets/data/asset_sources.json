@@ -1,60 +1,10 @@
 {
- "note": "External CC0 texture sources used by the top-down layer. Verify license before shipping a paid build.",
+ "note": "Source and license registry for shipped external assets and original generated audio. The legacy textures key contains the flat asset list. Verify licenses before shipping a paid build.",
  "textures": [
   {
-   "file": "res://assets/images/textures/floor_concrete.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "ambientCG (Lennart Demes)",
-   "license": "CC0 1.0",
-   "url": "https://ambientcg.com/view?id=Concrete048",
-   "source_query": "concrete floor",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
-  },
-  {
-   "file": "res://assets/images/textures/floor_wood.png",
-   "asset": "WoodFloor051",
-   "name": "Wood Floor 051",
-   "author": "ambientCG (Lennart Demes)",
-   "license": "CC0 1.0",
-   "url": "https://ambientcg.com/view?id=WoodFloor051",
-   "source_query": "wood floor",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
-  },
-  {
    "file": "res://assets/images/textures/floor_tile.png",
-   "asset": "Tiles141",
-   "name": "Tiles 141",
-   "author": "ambientCG (Lennart Demes)",
-   "license": "CC0 1.0",
-   "url": "https://ambientcg.com/view?id=Tiles141",
-   "source_query": "tiles floor",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
-  },
-  {
-   "file": "res://assets/images/textures/floor_carpet.png",
-   "asset": "Carpet016",
-   "name": "Carpet 016",
-   "author": "ambientCG (Lennart Demes)",
-   "license": "CC0 1.0",
-   "url": "https://ambientcg.com/view?id=Carpet016",
-   "source_query": "carpet",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
-  },
-  {
-   "file": "res://assets/images/textures/wall_brick.png",
-   "asset": "Bricks113A",
-   "name": "Bricks 113 A",
-   "author": "ambientCG (Lennart Demes)",
-   "license": "CC0 1.0",
-   "url": "https://ambientcg.com/view?id=Bricks113A",
-   "source_query": "bricks",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
-  },
-  {
-   "file": "res://assets/images/textures/floor_tile.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "tiles_checker_black_white",
+   "name": "Tiles Checker Black White",
    "author": "REEBOO Labs",
    "license": "Royalty-free in games; no redistribution as an asset pack",
    "url": "https://reebo0.itch.io/psx-retro-textures-free-sample",
@@ -63,8 +13,8 @@
   },
   {
    "file": "res://assets/images/textures/floor_carpet.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "horror_wallpaper_red",
+   "name": "Horror Wallpaper Red",
    "author": "REEBOO Labs",
    "license": "Royalty-free in games; no redistribution as an asset pack",
    "url": "https://reebo0.itch.io/psx-retro-textures-free-sample",
@@ -73,8 +23,8 @@
   },
   {
    "file": "res://assets/images/textures/floor_concrete.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "concrete_panels_grey",
+   "name": "Concrete Panels Grey",
    "author": "REEBOO Labs",
    "license": "Royalty-free in games; no redistribution as an asset pack",
    "url": "https://reebo0.itch.io/psx-retro-textures-free-sample",
@@ -83,8 +33,8 @@
   },
   {
    "file": "res://assets/images/textures/floor_wood.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "brick_herringbone_red",
+   "name": "Brick Herringbone Red",
    "author": "REEBOO Labs",
    "license": "Royalty-free in games; no redistribution as an asset pack",
    "url": "https://reebo0.itch.io/psx-retro-textures-free-sample",
@@ -93,8 +43,8 @@
   },
   {
    "file": "res://assets/images/textures/wall_brick.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "brick_classic_red",
+   "name": "Brick Classic Red",
    "author": "REEBOO Labs",
    "license": "Royalty-free in games; no redistribution as an asset pack",
    "url": "https://reebo0.itch.io/psx-retro-textures-free-sample",
@@ -103,8 +53,8 @@
   },
   {
    "file": "res://assets/images/textures/wall_concrete.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "concrete_cracked_grey",
+   "name": "Concrete Cracked Grey",
    "author": "REEBOO Labs",
    "license": "Royalty-free in games; no redistribution as an asset pack",
    "url": "https://reebo0.itch.io/psx-retro-textures-free-sample",
@@ -113,8 +63,8 @@
   },
   {
    "file": "res://assets/images/textures/metal_rust.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "metal_plates_rusty",
+   "name": "Metal Plates Rusty",
    "author": "REEBOO Labs",
    "license": "Royalty-free in games; no redistribution as an asset pack",
    "url": "https://reebo0.itch.io/psx-retro-textures-free-sample",
@@ -123,443 +73,399 @@
   },
   {
    "file": "res://assets/audio/music/chapter1.wav",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "Dead Hours / DEEPTALES",
+   "asset": "chapter1",
+   "name": "Chapter 1 music",
+   "author": "Dead Hours project",
    "license": "Original work, no third-party samples",
    "url": "tools/make_audio.py",
-   "source_query": "Synthesised by tools/make_audio.py (pure Python)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Synthesised by tools/make_audio.py"
   },
   {
    "file": "res://assets/audio/music/chapter2.wav",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "Dead Hours / DEEPTALES",
+   "asset": "chapter2",
+   "name": "Chapter 2 music",
+   "author": "Dead Hours project",
    "license": "Original work, no third-party samples",
    "url": "tools/make_audio.py",
-   "source_query": "Synthesised by tools/make_audio.py (pure Python)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Synthesised by tools/make_audio.py"
   },
   {
    "file": "res://assets/audio/music/chapter3.wav",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "Dead Hours / DEEPTALES",
+   "asset": "chapter3",
+   "name": "Chapter 3 music",
+   "author": "Dead Hours project",
    "license": "Original work, no third-party samples",
    "url": "tools/make_audio.py",
-   "source_query": "Synthesised by tools/make_audio.py (pure Python)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Synthesised by tools/make_audio.py"
   },
   {
    "file": "res://assets/audio/ambient/cold_drone_loop.wav",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "Dead Hours / DEEPTALES",
+   "asset": "cold_drone_loop",
+   "name": "Cold drone ambience",
+   "author": "Dead Hours project",
    "license": "Original work, no third-party samples",
    "url": "tools/make_audio.py",
-   "source_query": "Synthesised by tools/make_audio.py (pure Python)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Synthesised by tools/make_audio.py"
   },
   {
    "file": "res://assets/audio/ambient/gas_station_hum.wav",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "Dead Hours / DEEPTALES",
+   "asset": "gas_station_hum",
+   "name": "Gas station ambience",
+   "author": "Dead Hours project",
    "license": "Original work, no third-party samples",
    "url": "tools/make_audio.py",
-   "source_query": "Synthesised by tools/make_audio.py (pure Python)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Synthesised by tools/make_audio.py"
   },
   {
    "file": "res://assets/audio/ambient/industrial_hum.wav",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "Dead Hours / DEEPTALES",
+   "asset": "industrial_hum",
+   "name": "Industrial ambience",
+   "author": "Dead Hours project",
    "license": "Original work, no third-party samples",
    "url": "tools/make_audio.py",
-   "source_query": "Synthesised by tools/make_audio.py (pure Python)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Synthesised by tools/make_audio.py"
   },
   {
    "file": "res://assets/audio/ambient/rain_loop.wav",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "Dead Hours / DEEPTALES",
+   "asset": "rain_loop",
+   "name": "Rain ambience",
+   "author": "Dead Hours project",
    "license": "Original work, no third-party samples",
    "url": "tools/make_audio.py",
-   "source_query": "Synthesised by tools/make_audio.py (pure Python)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Synthesised by tools/make_audio.py"
   },
   {
    "file": "res://assets/audio/ambient/wind_loop.wav",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "Dead Hours / DEEPTALES",
+   "asset": "wind_loop",
+   "name": "Wind ambience",
+   "author": "Dead Hours project",
    "license": "Original work, no third-party samples",
    "url": "tools/make_audio.py",
-   "source_query": "Synthesised by tools/make_audio.py (pure Python)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Synthesised by tools/make_audio.py"
   },
   {
    "file": "res://assets/audio/voices/voice_a.wav",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "Dead Hours / DEEPTALES",
+   "asset": "voice_a",
+   "name": "Voice blip A",
+   "author": "Dead Hours project",
    "license": "Original work, no third-party samples",
    "url": "tools/make_audio.py",
-   "source_query": "Synthesised by tools/make_audio.py (pure Python)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Synthesised by tools/make_audio.py"
   },
   {
    "file": "res://assets/audio/voices/voice_b.wav",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "Dead Hours / DEEPTALES",
+   "asset": "voice_b",
+   "name": "Voice blip B",
+   "author": "Dead Hours project",
    "license": "Original work, no third-party samples",
    "url": "tools/make_audio.py",
-   "source_query": "Synthesised by tools/make_audio.py (pure Python)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Synthesised by tools/make_audio.py"
   },
   {
    "file": "res://assets/audio/voices/voice_c.wav",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "Dead Hours / DEEPTALES",
+   "asset": "voice_c",
+   "name": "Voice blip C",
+   "author": "Dead Hours project",
    "license": "Original work, no third-party samples",
    "url": "tools/make_audio.py",
-   "source_query": "Synthesised by tools/make_audio.py (pure Python)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Synthesised by tools/make_audio.py"
   },
   {
    "file": "res://assets/audio/voices/voice_d.wav",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "Dead Hours / DEEPTALES",
+   "asset": "voice_d",
+   "name": "Voice blip D",
+   "author": "Dead Hours project",
    "license": "Original work, no third-party samples",
    "url": "tools/make_audio.py",
-   "source_query": "Synthesised by tools/make_audio.py (pure Python)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Synthesised by tools/make_audio.py"
   },
   {
    "file": "res://assets/audio/sfx/alarm.wav",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "Dead Hours / DEEPTALES",
+   "asset": "alarm",
+   "name": "Alarm SFX",
+   "author": "Dead Hours project",
    "license": "Original work, no third-party samples",
    "url": "tools/make_audio.py",
-   "source_query": "Synthesised by tools/make_audio.py (pure Python)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Synthesised by tools/make_audio.py"
   },
   {
    "file": "res://assets/audio/sfx/door_open.wav",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "Dead Hours / DEEPTALES",
+   "asset": "door_open",
+   "name": "Door SFX",
+   "author": "Dead Hours project",
    "license": "Original work, no third-party samples",
    "url": "tools/make_audio.py",
-   "source_query": "Synthesised by tools/make_audio.py (pure Python)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Synthesised by tools/make_audio.py"
   },
   {
    "file": "res://assets/audio/sfx/explosion.wav",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "Dead Hours / DEEPTALES",
+   "asset": "explosion",
+   "name": "Explosion SFX",
+   "author": "Dead Hours project",
    "license": "Original work, no third-party samples",
    "url": "tools/make_audio.py",
-   "source_query": "Synthesised by tools/make_audio.py (pure Python)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Synthesised by tools/make_audio.py"
   },
   {
    "file": "res://assets/audio/sfx/flesh_hit.wav",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "Dead Hours / DEEPTALES",
+   "asset": "flesh_hit",
+   "name": "Flesh hit SFX",
+   "author": "Dead Hours project",
    "license": "Original work, no third-party samples",
    "url": "tools/make_audio.py",
-   "source_query": "Synthesised by tools/make_audio.py (pure Python)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Synthesised by tools/make_audio.py"
   },
   {
    "file": "res://assets/audio/sfx/impact_wall.wav",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "Dead Hours / DEEPTALES",
+   "asset": "impact_wall",
+   "name": "Wall impact SFX",
+   "author": "Dead Hours project",
    "license": "Original work, no third-party samples",
    "url": "tools/make_audio.py",
-   "source_query": "Synthesised by tools/make_audio.py (pure Python)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Synthesised by tools/make_audio.py"
   },
   {
    "file": "res://assets/audio/sfx/shell_ping.wav",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "Dead Hours / DEEPTALES",
+   "asset": "shell_ping",
+   "name": "Shell ping SFX",
+   "author": "Dead Hours project",
    "license": "Original work, no third-party samples",
    "url": "tools/make_audio.py",
-   "source_query": "Synthesised by tools/make_audio.py (pure Python)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Synthesised by tools/make_audio.py"
   },
   {
    "file": "res://assets/audio/sfx/shot_pistol.wav",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "Dead Hours / DEEPTALES",
+   "asset": "shot_pistol",
+   "name": "Pistol SFX",
+   "author": "Dead Hours project",
    "license": "Original work, no third-party samples",
    "url": "tools/make_audio.py",
-   "source_query": "Synthesised by tools/make_audio.py (pure Python)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Synthesised by tools/make_audio.py"
   },
   {
    "file": "res://assets/audio/sfx/shot_shotgun.wav",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
-   "author": "Dead Hours / DEEPTALES",
+   "asset": "shot_shotgun",
+   "name": "Shotgun SFX",
+   "author": "Dead Hours project",
    "license": "Original work, no third-party samples",
    "url": "tools/make_audio.py",
-   "source_query": "Synthesised by tools/make_audio.py (pure Python)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Synthesised by tools/make_audio.py"
   },
   {
    "file": "res://assets/images/sprites/zombies_painted/fresh_zombie_south.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Fresh Zombies v1.1",
+   "name": "GegX Fresh Zombie South",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial use, no credit required; no resale or redistribution of the assets themselves",
+   "license": "Use in any project; no resale or redistribution of the assets",
    "url": "https://gegx.itch.io/fresh-zombies-painted",
-   "source_query": "GegX FREE PACK - FRESH ZOMBIES v1.1 (fresh_zombie, south walk strip)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "4 directions, 12-frame walk; downscaled to 128 px cells"
   },
   {
    "file": "res://assets/images/sprites/zombies_painted/fresh_zombie_north.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Fresh Zombies v1.1",
+   "name": "GegX Fresh Zombie North",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial use, no credit required; no resale or redistribution of the assets themselves",
+   "license": "Use in any project; no resale or redistribution of the assets",
    "url": "https://gegx.itch.io/fresh-zombies-painted",
-   "source_query": "GegX FREE PACK - FRESH ZOMBIES v1.1 (fresh_zombie, north walk strip)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "4 directions, 12-frame walk; downscaled to 128 px cells"
   },
   {
    "file": "res://assets/images/sprites/zombies_painted/fresh_zombie_east.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Fresh Zombies v1.1",
+   "name": "GegX Fresh Zombie East",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial use, no credit required; no resale or redistribution of the assets themselves",
+   "license": "Use in any project; no resale or redistribution of the assets",
    "url": "https://gegx.itch.io/fresh-zombies-painted",
-   "source_query": "GegX FREE PACK - FRESH ZOMBIES v1.1 (fresh_zombie, east walk strip)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "4 directions, 12-frame walk; downscaled to 128 px cells"
   },
   {
    "file": "res://assets/images/sprites/zombies_painted/fresh_zombie_west.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Fresh Zombies v1.1",
+   "name": "GegX Fresh Zombie West",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial use, no credit required; no resale or redistribution of the assets themselves",
+   "license": "Use in any project; no resale or redistribution of the assets",
    "url": "https://gegx.itch.io/fresh-zombies-painted",
-   "source_query": "GegX FREE PACK - FRESH ZOMBIES v1.1 (fresh_zombie, west walk strip)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "4 directions, 12-frame walk; downscaled to 128 px cells"
   },
   {
    "file": "res://assets/images/sprites/zombies_painted/shopper_south.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Fresh Zombies v1.1",
+   "name": "GegX Shopper South",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial use, no credit required; no resale or redistribution of the assets themselves",
+   "license": "Use in any project; no resale or redistribution of the assets",
    "url": "https://gegx.itch.io/fresh-zombies-painted",
-   "source_query": "GegX FREE PACK - FRESH ZOMBIES v1.1 (shopper, south walk strip)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "4 directions, 12-frame walk; downscaled to 128 px cells"
   },
   {
    "file": "res://assets/images/sprites/zombies_painted/shopper_north.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Fresh Zombies v1.1",
+   "name": "GegX Shopper North",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial use, no credit required; no resale or redistribution of the assets themselves",
+   "license": "Use in any project; no resale or redistribution of the assets",
    "url": "https://gegx.itch.io/fresh-zombies-painted",
-   "source_query": "GegX FREE PACK - FRESH ZOMBIES v1.1 (shopper, north walk strip)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "4 directions, 12-frame walk; downscaled to 128 px cells"
   },
   {
    "file": "res://assets/images/sprites/zombies_painted/shopper_east.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Fresh Zombies v1.1",
+   "name": "GegX Shopper East",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial use, no credit required; no resale or redistribution of the assets themselves",
+   "license": "Use in any project; no resale or redistribution of the assets",
    "url": "https://gegx.itch.io/fresh-zombies-painted",
-   "source_query": "GegX FREE PACK - FRESH ZOMBIES v1.1 (shopper, east walk strip)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "4 directions, 12-frame walk; downscaled to 128 px cells"
   },
   {
    "file": "res://assets/images/sprites/zombies_painted/shopper_west.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Fresh Zombies v1.1",
+   "name": "GegX Shopper West",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial use, no credit required; no resale or redistribution of the assets themselves",
+   "license": "Use in any project; no resale or redistribution of the assets",
    "url": "https://gegx.itch.io/fresh-zombies-painted",
-   "source_query": "GegX FREE PACK - FRESH ZOMBIES v1.1 (shopper, west walk strip)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "4 directions, 12-frame walk; downscaled to 128 px cells"
   },
   {
    "file": "res://assets/images/sprites/zombies_painted/heavy_south.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Fresh Zombies v1.1",
+   "name": "GegX Heavy South",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial use, no credit required; no resale or redistribution of the assets themselves",
+   "license": "Use in any project; no resale or redistribution of the assets",
    "url": "https://gegx.itch.io/fresh-zombies-painted",
-   "source_query": "GegX FREE PACK - FRESH ZOMBIES v1.1 (heavy, south walk strip)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "4 directions, 12-frame walk; downscaled to 128 px cells"
   },
   {
    "file": "res://assets/images/sprites/zombies_painted/heavy_north.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Fresh Zombies v1.1",
+   "name": "GegX Heavy North",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial use, no credit required; no resale or redistribution of the assets themselves",
+   "license": "Use in any project; no resale or redistribution of the assets",
    "url": "https://gegx.itch.io/fresh-zombies-painted",
-   "source_query": "GegX FREE PACK - FRESH ZOMBIES v1.1 (heavy, north walk strip)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "4 directions, 12-frame walk; downscaled to 128 px cells"
   },
   {
    "file": "res://assets/images/sprites/zombies_painted/heavy_east.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Fresh Zombies v1.1",
+   "name": "GegX Heavy East",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial use, no credit required; no resale or redistribution of the assets themselves",
+   "license": "Use in any project; no resale or redistribution of the assets",
    "url": "https://gegx.itch.io/fresh-zombies-painted",
-   "source_query": "GegX FREE PACK - FRESH ZOMBIES v1.1 (heavy, east walk strip)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "4 directions, 12-frame walk; downscaled to 128 px cells"
   },
   {
    "file": "res://assets/images/sprites/zombies_painted/heavy_west.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Fresh Zombies v1.1",
+   "name": "GegX Heavy West",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial use, no credit required; no resale or redistribution of the assets themselves",
+   "license": "Use in any project; no resale or redistribution of the assets",
    "url": "https://gegx.itch.io/fresh-zombies-painted",
-   "source_query": "GegX FREE PACK - FRESH ZOMBIES v1.1 (heavy, west walk strip)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "4 directions, 12-frame walk; downscaled to 128 px cells"
   },
   {
    "file": "res://assets/images/sprites/zombies_painted/old_man_south.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Fresh Zombies v1.1",
+   "name": "GegX Old Man South",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial use, no credit required; no resale or redistribution of the assets themselves",
+   "license": "Use in any project; no resale or redistribution of the assets",
    "url": "https://gegx.itch.io/fresh-zombies-painted",
-   "source_query": "GegX FREE PACK - FRESH ZOMBIES v1.1 (old_man, south walk strip)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "4 directions, 12-frame walk; downscaled to 128 px cells"
   },
   {
    "file": "res://assets/images/sprites/zombies_painted/old_man_north.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Fresh Zombies v1.1",
+   "name": "GegX Old Man North",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial use, no credit required; no resale or redistribution of the assets themselves",
+   "license": "Use in any project; no resale or redistribution of the assets",
    "url": "https://gegx.itch.io/fresh-zombies-painted",
-   "source_query": "GegX FREE PACK - FRESH ZOMBIES v1.1 (old_man, north walk strip)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "4 directions, 12-frame walk; downscaled to 128 px cells"
   },
   {
    "file": "res://assets/images/sprites/zombies_painted/old_man_east.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Fresh Zombies v1.1",
+   "name": "GegX Old Man East",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial use, no credit required; no resale or redistribution of the assets themselves",
+   "license": "Use in any project; no resale or redistribution of the assets",
    "url": "https://gegx.itch.io/fresh-zombies-painted",
-   "source_query": "GegX FREE PACK - FRESH ZOMBIES v1.1 (old_man, east walk strip)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "4 directions, 12-frame walk; downscaled to 128 px cells"
   },
   {
    "file": "res://assets/images/sprites/zombies_painted/old_man_west.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Fresh Zombies v1.1",
+   "name": "GegX Old Man West",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial use, no credit required; no resale or redistribution of the assets themselves",
+   "license": "Use in any project; no resale or redistribution of the assets",
    "url": "https://gegx.itch.io/fresh-zombies-painted",
-   "source_query": "GegX FREE PACK - FRESH ZOMBIES v1.1 (old_man, west walk strip)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "4 directions, 12-frame walk; downscaled to 128 px cells"
   },
   {
    "file": "res://assets/images/sprites/zombies_painted/teen_south.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Fresh Zombies v1.1",
+   "name": "GegX Teen South",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial use, no credit required; no resale or redistribution of the assets themselves",
+   "license": "Use in any project; no resale or redistribution of the assets",
    "url": "https://gegx.itch.io/fresh-zombies-painted",
-   "source_query": "GegX FREE PACK - FRESH ZOMBIES v1.1 (teen, south walk strip)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "4 directions, 12-frame walk; downscaled to 128 px cells"
   },
   {
    "file": "res://assets/images/sprites/zombies_painted/teen_north.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Fresh Zombies v1.1",
+   "name": "GegX Teen North",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial use, no credit required; no resale or redistribution of the assets themselves",
+   "license": "Use in any project; no resale or redistribution of the assets",
    "url": "https://gegx.itch.io/fresh-zombies-painted",
-   "source_query": "GegX FREE PACK - FRESH ZOMBIES v1.1 (teen, north walk strip)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "4 directions, 12-frame walk; downscaled to 128 px cells"
   },
   {
    "file": "res://assets/images/sprites/zombies_painted/teen_east.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Fresh Zombies v1.1",
+   "name": "GegX Teen East",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial use, no credit required; no resale or redistribution of the assets themselves",
+   "license": "Use in any project; no resale or redistribution of the assets",
    "url": "https://gegx.itch.io/fresh-zombies-painted",
-   "source_query": "GegX FREE PACK - FRESH ZOMBIES v1.1 (teen, east walk strip)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "4 directions, 12-frame walk; downscaled to 128 px cells"
   },
   {
    "file": "res://assets/images/sprites/zombies_painted/teen_west.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Fresh Zombies v1.1",
+   "name": "GegX Teen West",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial use, no credit required; no resale or redistribution of the assets themselves",
+   "license": "Use in any project; no resale or redistribution of the assets",
    "url": "https://gegx.itch.io/fresh-zombies-painted",
-   "source_query": "GegX FREE PACK - FRESH ZOMBIES v1.1 (teen, west walk strip)",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "4 directions, 12-frame walk; downscaled to 128 px cells"
   },
   {
    "file": "res://assets/images/backgrounds/ch3_riverside_fog.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Painterly Backgrounds Free",
+   "name": "GegX Ch3 Riverside Fog",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial projects, modified or not; no resale/redistribution as an image pack; not for AI training",
+   "license": "Use in commercial and non-commercial projects; no resale, redistribution as an image pack, or AI training",
    "url": "https://gegx.itch.io/painterly-backgrounds-free",
-   "source_query": "Painterly Backgrounds Free (GegX) - forest_fog",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Painterly background used as chapter or mission briefing art"
   },
   {
    "file": "res://assets/images/backgrounds/ch3_riverside_night.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Painterly Backgrounds Free",
+   "name": "GegX Ch3 Riverside Night",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial projects, modified or not; no resale/redistribution as an image pack; not for AI training",
+   "license": "Use in commercial and non-commercial projects; no resale, redistribution as an image pack, or AI training",
    "url": "https://gegx.itch.io/painterly-backgrounds-free",
-   "source_query": "Painterly Backgrounds Free (GegX) - forest_night",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Painterly background used as chapter or mission briefing art"
   },
   {
    "file": "res://assets/images/backgrounds/ch2_station_night.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Painterly Backgrounds Free",
+   "name": "GegX Ch2 Station Night",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial projects, modified or not; no resale/redistribution as an image pack; not for AI training",
+   "license": "Use in commercial and non-commercial projects; no resale, redistribution as an image pack, or AI training",
    "url": "https://gegx.itch.io/painterly-backgrounds-free",
-   "source_query": "Painterly Backgrounds Free (GegX) - tavern_night",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Painterly background used as chapter or mission briefing art"
   },
   {
    "file": "res://assets/images/backgrounds/ch1_stairwell_smoke.png",
-   "asset": "Concrete048",
-   "name": "Concrete 048",
+   "asset": "Painterly Backgrounds Free",
+   "name": "GegX Ch1 Stairwell Smoke",
    "author": "GegX",
-   "license": "Free for commercial and non-commercial projects, modified or not; no resale/redistribution as an image pack; not for AI training",
+   "license": "Use in commercial and non-commercial projects; no resale, redistribution as an image pack, or AI training",
    "url": "https://gegx.itch.io/painterly-backgrounds-free",
-   "source_query": "Painterly Backgrounds Free (GegX) - tavern_fog",
-   "grade": "desaturated 0.35, brightness 0.55, contrast 1.15, tinted"
+   "source_query": "Painterly background used as chapter or mission briefing art"
   }
  ]
 }

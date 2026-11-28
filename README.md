@@ -1,194 +1,164 @@
-# Dead Hours
+# DEAD HOURS
 
-A narrative-driven top-down action game for mobile (Android + iOS), built in Godot 4.3. Inspired by *Until Dawn* for the branching story and *Hotline Miami* for the playable violence: fast, one-hit-kill missions seen from above, wrapped in painterly cutscenes, choices and seven endings.
+**At 3:47 AM, the city went quiet. You didn't.**
 
-## Premise
+<p align="center">
+  <img src="assets/images/backgrounds/ch1_bedroom.png" alt="A rain-soaked apartment at night, with a lit phone on the desk and an open door leading into darkness" width="100%">
+</p>
 
-The zombie outbreak begins at 3:47 AM. You wake to screaming. You have minutes to decide who lives, who dies, and who you become. Over three chapters — your apartment, a gas station, and a walled settlement called Riverside — every decision carves a path toward one of seven endings. Some are heroic. Some are quiet. Some are the kind you carry alone.
+**Dead Hours** is a single-player, narrative-driven top-down zombie survival game for Android and iOS, built with **Godot 4.3**. Painterly cutscenes and consequential choices meet fast, one-hit-kill combat across three chapters and seven endings.
 
-## Tech Stack
+`Godot 4.3` · `Android + iOS` · `Main story: English + português (Brasil)` · `Single-player`
 
-- **Engine:** Godot 4.3 (GDScript, GL Compatibility renderer)
-- **Platform:** Android (APK + AAB) and iOS
-- **Architecture:** Data-driven narrative engine — all story content lives in a single `story.json` file
-- **Localization:** EN + pt-BR
+## The first night
 
-## Project Structure
+The outbreak starts at 3:47 AM. You wake to screaming outside your apartment, a message from someone you trust, and a decision that cannot be taken back.
 
-```
-.
-├── project.godot              # Godot project config + autoloads
-├── export_presets.cfg          # Android + iOS export presets
-├── icon.svg                    # App icon
-│
-├── autoload/                   # Singleton managers (always loaded)
-│   ├── GameManager.gd          #   Game state machine
-│   ├── StoryManager.gd         #   Narrative engine — loads & drives story.json
-│   ├── ChoiceManager.gd        #   Choice presentation + countdown timer
-│   ├── FlagsManager.gd         #   Branching state — flags, trust, corruption
-│   ├── SaveManager.gd          #   Save/load (3 slots + auto-save)
-│   ├── AudioManager.gd         #   Music crossfade, SFX pool, voice lines
-│   ├── SceneManager.gd         #   Scene transitions with fade
-│   ├── SettingsManager.gd      #   Audio volumes, language, haptics, accessibility
-│   └── BackgroundManager.gd    #   Painterly background selection per chapter
-│
-├── scenes/                     # Godot scene files (.tscn)
-│   ├── core/                   #   GameScene, SplashScreen, CutsceneTemplate, ExplorationScene
-│   ├── narrative/              #   DialogueSystem
-│   └── ui/                     #   MainMenu, SettingsScreen, PauseMenu, GameOverScreen,
-│                               #   SaveSelectScreen, CreditsScreen, ChoiceUI, HUD
-│
-├── scripts/                    # GDScript files
-│   ├── core/                   #   GameScene, SplashScreen
-│   ├── narrative/              #   CutscenePlayer, CutsceneTemplate, DialogueSystem
-│   ├── gameplay/               #   ExplorationScene, TouchInputManager
-│   │   └── topdown/            #     TopDownMission, TopDownPlayer, TopDownEnemy
-│   ├── ui/                     #   All UI controllers
-│   └── utils/                  #   StoryTools (graph analysis, path counting)
-│
-├── assets/
-│   ├── data/
-│   │   ├── story.json          #   ← THE STORY — all chapters, choices, endings
-│   │   ├── story_schema.json   #   JSON Schema documenting the story format
-│   │   └── levels/             #   Top-down mission levels (geometry + spawns + flags)
-│   └── images/                 #   Painterly backgrounds, portraits, sprites
-│
-├── theme/
-│   └── default_theme.tres      # Dark narrative UI theme (mobile-optimized)
-│
-├── locale/
-│   └── en.csv                  # en + pt_BR columns (both translations)
-│
-├── addons/
-│   └── story_validator/
-│       └── StoryValidator.gd  # Editor tool — validates story.json for broken refs
-│
-└── docs/
-    ├── STORY_AUTHORING_GUIDE.md  # Complete guide for writing story content
-    ├── TOPDOWN_GAMEPLAY.md       # Mission format, controls, consequences, art direction
-    └── ART_PIPELINE.md           # Art generation and asset workflow
-```
+Over three chapters, you move from your apartment to a roadside gas station and finally to Riverside, a walled settlement promising safety. Every door you open, person you save, and life you take changes what waits for you at the end.
 
-## The Story Engine
+Dead Hours combines the branching tension of *Until Dawn* with the speed and lethality of *Hotline Miami*: story first, but the violent beats are playable.
 
-The game is **data-driven**. All narrative content — chapters, checkpoints, dialogue, choices, consequences, endings — lives in [`assets/data/story.json`](assets/data/story.json). No code changes are needed to add or modify story content.
+## The game
 
-### Key Concepts
+- **Choices that stay with you.** Trust, corruption, inventory, relationships, and mission outcomes feed directly into the story and ending logic.
+- **Combat where one mistake matters.** Both you and the infected die in one hit. Position, sound, timing, and escape matter more than health bars.
+- **A world that reacts.** Gunfire raises alarms, kills leave permanent consequences, and the story remembers how you completed each mission.
+- **Mobile-first action.** Twin-stick touch controls sit alongside keyboard and mouse controls for desktop play.
+- **Seven endings.** Heroic, quiet, selfish, and terrible outcomes emerge from the state you carry through the story.
 
-| Concept | Description |
-|---------|-------------|
-| **Checkpoint** | A single node in the story graph. Has a type (cutscene, choice, exploration, puzzle, mission, end). |
-| **Choice** | A player decision at a `choice` checkpoint. Can have `requires` (conditions) and `effects` (flag changes). |
-| **Flag** | A state variable tracked by `FlagsManager`. Gates choices and determines endings. |
-| **Corruption** | A moral tracker. High corruption locks you out of heroic endings and enables selfish ones. |
-| **Trust** | Per-character relationship score. High trust unlocks cooperative choices. |
-| **Ending** | A terminal checkpoint (`type: "end"`) with a `end_type` (good, bad, neutral). |
+## Chapters
 
-### Story Flow
+| Chapter | Setting | Story focus | Playable mission |
+|---|---|---|---|
+| **1 — The First Night** | Your apartment building | Get out alive and decide who comes with you | The Fire Escape / The Stairwell |
+| **2 — The Gas Station** | Route 9 | Cross an unfamiliar group and learn the cost of making noise | Route 9 |
+| **3 — Riverside** | A walled settlement in the forest | Face the people who claim to keep you safe and decide what survival means | Story-driven finale |
 
-```
-SplashScreen → MainMenu → GameScene
-                                ↓
-                    StoryManager loads checkpoint
-                                ↓
-                    ┌───────────┴───────────┐
-                    │                       │
-              cutscene/choice              mission
-                    │                       │
-              DialogueSystem          TopDownMission
-              ChoiceUI                (top-down action)
-                    │                       │
-                    └───────────┬───────────┘
-                                ↓
-                        next checkpoint
-                                ↓
-                        ... until type: "end"
-                                ↓
-                        GameOverScreen
-```
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="assets/images/backgrounds/ch1_hallway_peephole.png" alt="Chapter 1 apartment hallway seen through a peephole" width="100%"><br><sub>Chapter 1 — The First Night</sub></td>
+    <td width="33%" valign="top"><img src="assets/images/backgrounds/ch2_station_night.png" alt="Chapter 2 roadside interior atmosphere" width="100%"><br><sub>Chapter 2 — The Gas Station</sub></td>
+    <td width="33%" valign="top"><img src="assets/images/backgrounds/ch3_riverside_night.png" alt="Chapter 3 moonlit forest atmosphere" width="100%"><br><sub>Chapter 3 — Riverside</sub></td>
+  </tr>
+</table>
 
-## Quick Start
+## Play
 
-### For Story Authors
+### From source
 
-1. Read [`docs/STORY_AUTHORING_GUIDE.md`](docs/STORY_AUTHORING_GUIDE.md) — it covers everything.
-2. Open `assets/data/story.json` in any text editor.
-3. Add/edit chapters, checkpoints, choices, and dialogue.
-4. Run the **StoryValidator** in Godot's editor (Output panel) to check for broken references.
+1. Install [Godot 4.3 stable](https://godotengine.org/download/archive/4.3-stable/).
+2. Clone the repository:
 
-### For Developers
+   ```bash
+   git clone https://github.com/fworks-tech/deadhours-demo.git
+   cd deadhours-demo
+   ```
 
-1. Open the project folder (where `project.godot` lives) in Godot 4.3.
-2. All autoloads are registered in `project.godot`.
-3. The main scene flow is: `SplashScreen → MainMenu → GameScene` (and `GameScene → TopDownMission` at mission checkpoints).
-4. The `GameScene` loads checkpoints from `StoryManager` and instantiates the appropriate scene type.
-5. If a referenced scene file doesn't exist yet, the game falls back to `GameScene` and runs dialogue + choices from the JSON directly — so you can test story flow before building scene files.
+3. Open `project.godot` in Godot and press **F5**.
+4. Choose **New Game** from the main menu.
 
-### Running the Game
+The project uses the GL Compatibility renderer and includes Android, iOS, and Web export presets. Signing and store packaging are covered in the [Export Guide](docs/EXPORT_GUIDE.md).
+
+### Controls
+
+| Action | Desktop | Touch |
+|---|---|---|
+| Move | `WASD` / arrow keys | Left stick |
+| Aim | Mouse | Right stick; release for target assist |
+| Attack / shoot | Left click / `J` | **HIT / FIRE** button |
+| Dash | `Space` / `Shift` | **DASH** button |
+| Interact | `E` | **USE** button |
+| Restart after death | `R` | On-screen restart |
+
+One hit kills, both ways. Fists are silent, bats and knives make localized noise, and guns alert the room. For the complete combat and level reference, see [Top-Down Gameplay](docs/TOPDOWN_GAMEPLAY.md).
+
+## Seven endings
+
+Endings are earned through the story state you build: who you trust, how violent you become, what you learn, and what you refuse to do.
+
+<details>
+<summary><strong>Spoilers: ending list</strong></summary>
+
+| Ending | Type | Path |
+|---|---|---|
+| `ending_hero` | Good | Hold the gate at Riverside or fight the horde outside |
+| `ending_survivor` | Neutral | Evacuate through the north tunnel |
+| `ending_martyr` | Good | Draw the horde away alone with low corruption |
+| `ending_drifter` | Bad | Steal a vehicle and leave with high corruption |
+| `ending_coward` | Bad | Hide inside Riverside during the attack |
+| `ending_cure` | Good | Save Danny and release the experimental treatment |
+| `ending_silence` | Neutral | Stay silent at Riverside and let the walls hold or fall without you |
+
+</details>
+
+## Project status
+
+Dead Hours is in active demo development. The repository includes:
+
+- 3 chapters, 51 checkpoints, 13 choice points, 41 choices, and 7 endings
+- 3 playable top-down missions
+- English and Brazilian Portuguese localization for the main story; NPC dialogue and mission UI localization are still in progress
+- Painterly backgrounds, character portraits, painted zombie sheets, and synthesized audio
+- Headless regression tests, story validation, a combat smoke test, and packed-export CI
+
+**Store release is not yet cleared.** Signed builds, real-device QA, worst-case performance evidence, complete seven-ending playthroughs, store assets, privacy/age-rating work, and the release checklist remain required.
+
+## Under the hood
+
+The narrative is data-driven. Chapters, checkpoints, dialogue, choices, requirements, effects, and endings live in [`assets/data/story.json`](assets/data/story.json), not in GDScript. Background selection is also data-driven through [`assets/data/background_map.json`](assets/data/background_map.json).
+
+### Validation
 
 ```bash
-# From Godot editor
-# 1. Open project.godot
-# 2. Press F5 (Play)
-# 3. The splash screen loads → main menu → new game → story begins
+python tools/ci_checks.py
 ```
 
-### Exporting
+Run `tests/TestRunner.tscn` headless with Godot 4.3 for the full regression suite. The CI workflow also runs `tools/TopDownSmokeTest.tscn` and a packed export smoke check.
 
-Export presets are in `export_presets.cfg`:
-- **Android Debug** — APK for testing
-- **Android Release** — AAB for Play Store
-- **iOS Debug** — for device testing
-- **iOS Release** — for App Store
+### Documentation
 
-## Top-Down Missions
+- [Game Overview](docs/GAME_OVERVIEW.md) — pitch, pillars, chapters, cast, and game loop
+- [Story Authoring Guide](docs/STORY_AUTHORING_GUIDE.md) — write and validate story content
+- [Top-Down Gameplay](docs/TOPDOWN_GAMEPLAY.md) — controls, missions, level format, art, and audio
+- [Export Guide](docs/EXPORT_GUIDE.md) — Android, iOS, and Web export workflows
+- [Device QA](docs/DEVICE_QA.md) — mobile playtest checklist
+- [Release Readiness Spec](docs/RELEASE_READINESS_SPEC.md) — release gates and evidence requirements
 
-Three story beats are playable missions:
+## Contributing
 
-| Mission | Level | Beat |
-|---------|-------|------|
-| The Fire Escape | `ch1_fireescape` | Descend seven floors of the building |
-| The Stairwell | `ch1_stairwell` | Alternate descent; the alarm sets `made_enemies` |
-| Route 9 | `ch2_sneak` | Sneak into the gas station back office |
+1. Create an issue for the change.
+2. Branch from `main` using `type/issue-N-description`.
+3. Keep one concern per branch and use Conventional Commits.
+4. Run the static checks and relevant Godot tests.
+5. Open a PR with **What / Why / How to test** and wait for CI and review.
 
-**Desktop:** WASD move · mouse aim · left click attack · Space dash · E interact · R restart
-**Touch:** left stick move · right stick aim/fire · on-screen restart
+<details>
+<summary><strong>Project map</strong></summary>
 
-One hit kills (both ways), guns alert the whole floor, kills raise `corruption_level`,
-and every mission writes `_complete`, `_kills`, `_alerted` and `_time` flags before
-returning to the story. Full reference: [`docs/TOPDOWN_GAMEPLAY.md`](docs/TOPDOWN_GAMEPLAY.md).
+```text
+.
+├── project.godot                 # Godot configuration and autoloads
+├── export_presets.cfg            # Android, iOS, and Web presets
+├── autoload/                     # Game, story, flags, saves, audio, scenes, settings, backgrounds
+├── scenes/                       # Core, narrative, gameplay, and UI scenes
+├── scripts/                      # GDScript gameplay and UI controllers
+├── assets/
+│   ├── data/                     # story.json, background_map.json, levels, dialogues
+│   ├── images/                   # backgrounds, portraits, sprites, textures
+│   └── audio/                    # music, ambience, SFX, voice blips
+├── tests/                        # Headless regression runner
+├── tools/                        # Validators, smoke tests, asset and deploy tools
+├── docs/                         # Game, engineering, art, QA, and release documentation
+└── addons/story_validator/       # Editor-side story validation
+```
 
-Existing painterly backgrounds are used as mission briefing/loading screens, so the
-narrative art direction is preserved while the action layer runs in neon noir.
-
-## Story Stats
-
-| Metric | Count |
-|--------|-------|
-| Chapters | 3 |
-| Total checkpoints | 51 |
-| Choice points | 13 |
-| Total choices | 40 |
-| Endings | 7 |
-| Flags tracked | 60+ |
-
-## Endings
-
-| ID | Type | How to Reach |
-|----|------|-------------|
-| `ending_hero` | Good | Hold the gate at Riverside (or fight the horde outside) |
-| `ending_survivor` | Neutral | Evacuate Riverside through the north tunnel |
-| `ending_martyr` | Good | Draw the horde away alone (requires low corruption) |
-| `ending_drifter` | Bad | Steal a vehicle and leave (requires high corruption) |
-| `ending_coward` | Bad | Sneak inside during the attack and hide |
-| `ending_cure` | Good | Save Danny → his blood becomes the cure |
-| `ending_silence` | Hidden | Survive but carry the guilt of those you left behind |
+</details>
 
 ## Credits
 
-- **Narrative Engine & Game Design:** Fabio Ritzel Borges
-- **Built with:** Godot 4.3 + Base44 Superagent
+- **Game design, narrative, and development:** Fabio Ritzel Borges
+- **Engine:** Godot 4.3
 
 ## License
 
-Proprietary — All rights reserved.
+Proprietary — all rights reserved.

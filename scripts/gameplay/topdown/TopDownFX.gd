@@ -3,8 +3,8 @@
 # blood pools and smears, glass break, explosions (with chain reactions and
 # scorch decals), ambient fire, shell casings, and the red damage vignette.
 #
-# All effects are procedural: no audio or texture assets required, so they work
-# on a fresh checkout and stay inside the neon-noir palette.
+# Visual effects are procedural; SFX are loaded from assets/audio/sfx and routed
+# through AudioManager, keeping the layer inside the neon-noir palette.
 extends Node2D
 class_name TopDownFX
 
