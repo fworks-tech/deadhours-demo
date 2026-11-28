@@ -58,6 +58,22 @@ static func get_checkpoint_choices(cp_id: String, story_data: Dictionary = {}) -
 					return cp.get("choices", []).duplicate(true)
 	return []
 
+## Returns the runtime entry checkpoint, or the first checkpoint in the
+## lowest-numbered chapter when no valid start_checkpoint is declared.
+static func _default_start_id(data: Dictionary, all_cps: Dictionary) -> String:
+	var declared: String = data.get("start_checkpoint", "")
+	if not declared.is_empty() and all_cps.has(declared):
+		return declared
+	var chapters: Dictionary = data.get("chapters", {})
+	var keys := chapters.keys()
+	keys.sort_custom(func(a, b): return int(str(a)) < int(str(b)))
+	if keys.is_empty():
+		return ""
+	var checkpoints: Dictionary = chapters[keys[0]].get("checkpoints", {})
+	if checkpoints.is_empty():
+		return ""
+	return str(checkpoints.keys()[0])
+
 ## Returns an Array of checkpoint IDs reachable starting from entry points.
 static func get_reachable_checkpoints(start_id: String = "", story_data: Dictionary = {}) -> Array[String]:
 	var data := load_story_dict(story_data)
@@ -68,14 +84,9 @@ static func get_reachable_checkpoints(start_id: String = "", story_data: Diction
 		if all_cps.has(start_id):
 			starts.append(start_id)
 	else:
-		# Use initial checkpoint of each chapter as starting seeds
-		var chapters: Dictionary = data.get("chapters", {})
-		for ch_key in chapters:
-			var ch = chapters[ch_key]
-			if ch is Dictionary:
-				var cps = ch.get("checkpoints", {})
-				if cps is Dictionary and not cps.is_empty():
-					starts.append(str(cps.keys()[0]))
+		var default_start := _default_start_id(data, all_cps)
+		if not default_start.is_empty():
+			starts.append(default_start)
 	
 	var visited: Dictionary = {}
 	var queue: Array[String] = []
@@ -139,7 +150,7 @@ static func get_all_endings(story_data: Dictionary = {}) -> Array:
 				for cp_id in cps:
 					var cp = cps[cp_id]
 					if cp is Dictionary and cp.get("type", "") == "end":
-						var ending_info := cp.duplicate(true)
+						var ending_info: Dictionary = cp.duplicate(true)
 						ending_info["id"] = str(cp_id)
 						ending_info["chapter"] = str(ch_key)
 						endings.append(ending_info)

@@ -13,6 +13,8 @@ func _ready() -> void:
 		"test_story_validator",
 		"test_validator_fallback_entry_fixture",
 		"test_declared_start",
+		"test_story_tools_declared_entry",
+		"test_story_path_counts_are_path_dependent",
 		"test_save_roundtrip_and_backup",
 		"test_v1_migration",
 		"test_v1_chapter_zero_migration",
@@ -83,6 +85,37 @@ func test_declared_start() -> bool:
 	}}}}
 	check(StoryManager.get_entry_checkpoint_id() == "ch1_start", "declared start beats first checkpoint")
 	StoryManager.load_story_data()
+	return true
+
+func test_story_tools_declared_entry() -> bool:
+	var story := {"start_checkpoint": "ch1_live", "chapters": {"1": {"checkpoints": {
+		"ch1_unused": {},
+		"ch1_live": {"next": "ch1_next"},
+		"ch1_next": {},
+	}}}}
+	check(StoryTools.get_orphan_checkpoints("", story) == ["ch1_unused"],
+		"default reachability starts at the declared runtime entry")
+	check(not "ch1_unused" in StoryTools.get_orphan_checkpoints("ch1_unused", story),
+		"explicit reachability start is preserved")
+	return true
+
+func test_story_path_counts_are_path_dependent() -> bool:
+	var first_graph := {"chapters": {"1": {"checkpoints": {
+		"S": {"choices": [{"next": "A"}, {"next": "B"}]},
+		"A": {"choices": [{"next": "B"}, {"next": "T"}]},
+		"B": {"next": "A"},
+		"T": {"type": "end"},
+	}}}}
+	check(StoryTools.count_paths_to_ending("T", "S", first_graph) == 2,
+		"path count excludes a cycle reached through one ancestor")
+	var second_graph := {"chapters": {"1": {"checkpoints": {
+		"S": {"choices": [{"next": "A"}, {"next": "B"}]},
+		"A": {"choices": [{"next": "B"}, {"next": "T"}]},
+		"B": {"choices": [{"next": "A"}, {"next": "T"}]},
+		"T": {"type": "end"},
+	}}}}
+	check(StoryTools.count_paths_to_ending("T", "S", second_graph) == 4,
+		"path count does not reuse counts from a different ancestor path")
 	return true
 
 func test_save_roundtrip_and_backup() -> bool:

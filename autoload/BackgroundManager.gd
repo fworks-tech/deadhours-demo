@@ -42,12 +42,21 @@ func _load_background_map() -> void:
 		return
 
 	var json := JSON.new()
-	if json.parse(file.get_as_text()) == OK:
-		if json.data is Dictionary:
-			_background_map = json.data
-		else:
-			push_error("BackgroundManager: background map must be a JSON object")
+	var err := json.parse(file.get_as_text())
 	file.close()
+	if err != OK:
+		push_error("BackgroundManager: failed to parse %s at line %d: %s" % [
+			BACKGROUND_MAP_PATH, json.get_error_line(), json.get_error_message()])
+		return
+	if not json.data is Dictionary:
+		push_error("BackgroundManager: background map must be a JSON object")
+		return
+	var candidate: Dictionary = json.data
+	for checkpoint_id in candidate:
+		if not candidate[checkpoint_id] is String:
+			push_error("BackgroundManager: background for '%s' must be a string" % checkpoint_id)
+			return
+	_background_map = candidate
 
 func get_background(key: String) -> Texture2D:
 	# Check cache
