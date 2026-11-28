@@ -53,6 +53,7 @@ func test_save_roundtrip_and_backup() -> bool:
 	SaveManager.delete_save(2)
 	GameManager.current_chapter = 1
 	GameManager.current_checkpoint = "ch1_start"
+	StoryManager.current_checkpoint_id = "ch1_start"
 	GameManager.play_time = 12.0
 	FlagsManager.reset_all_flags()
 	FlagsManager.set_flag("trust_elena", 7)
