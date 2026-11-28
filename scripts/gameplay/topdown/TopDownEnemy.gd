@@ -278,6 +278,8 @@ func _update_cone() -> void:
 		_update_cone_color()
 	_cone_tick += 1
 	var clip := (_cone_tick % 6) == 0
+	var cone_rotation := facing.angle() + PI * 0.5
+	_cone.rotation = cone_rotation
 	var space := get_world_2d().direct_space_state if clip else null
 	var pts := PackedVector2Array()
 	pts.append(Vector2.ZERO)
@@ -286,16 +288,16 @@ func _update_cone() -> void:
 		var a: float = -half + (2.0 * half) * (float(i) / float(steps))
 		var p: Vector2 = Vector2(0, -reach).rotated(a)
 		if space:
+			var world_p := p.rotated(cone_rotation)
 			var q := PhysicsRayQueryParameters2D.create(
-				global_position, global_position + p, (1 << 0) | (1 << 3))
+				global_position, global_position + world_p, (1 << 0) | (1 << 3))
 			q.exclude = [get_rid()]
 			var hit := space.intersect_ray(q)
 			if not hit.is_empty():
-				p = hit["position"] - global_position
+				p = (hit["position"] - global_position).rotated(-cone_rotation)
 		pts.append(p)
 	if clip or _cone.polygon.size() <= 1:
 		_cone.polygon = pts
-	_cone.rotation = facing.angle() + PI * 0.5
 
 func _update_cone_color() -> void:
 	if _cone == null:
