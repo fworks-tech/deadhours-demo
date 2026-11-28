@@ -70,8 +70,10 @@ xr_features/xr_mode=0
 > `include_filter="*.json,*.csv"` (so `story.json` and locale CSVs ship), package
 > `com.fabioritzel.deadhours`, version `1.1.0`. **No keystore password or signing team ID
 > is committed.** Put release secrets in `.godot/export_credentials.cfg` locally or supply
-> them as CI secrets; `.godot/` and keystore files are gitignored. The `keystore/release_*`
-> and `code_sign/development_team` values in the preset are intentionally empty.
+> them as CI secrets; `.godot/` and keystore files are gitignored. Godot 4.3 uses
+> `application/app_store_team_id` for iOS and may write it into `export_presets.cfg` when
+> saving presets, so set it temporarily for export and remove it before committing. The
+> committed `application/app_store_team_id` values are intentionally empty.
 
 ### Testing Checklist — Android
 - [ ] App installs on Android 7+ device
@@ -106,12 +108,19 @@ xr_features/xr_mode=0
 | Bundle identifier | `com.fabioritzel.deadhours` |
 | Minimum iOS version | 14.0 |
 | Architecture | arm64 |
-| Export format | .zip (per export presets) |
+| Export format | .ipa (direct Godot export) |
 | | |
 | **Godot settings** | |
 | Renderer | `gl_compatibility` |
 | Texture compression | ASTC (iOS standard) |
 | Orientation | Portrait or Landscape (match Android) |
+
+Godot 4.3 supports two iOS delivery paths:
+
+- **Direct IPA:** keep `application/export_project_only=false` and export the `.ipa` on macOS.
+- **Xcode project:** enable `application/export_project_only=true`, export to a folder, open the generated `.xcodeproj`, then build, archive, and distribute from Xcode.
+
+The committed presets use direct IPA export. Set `application/app_store_team_id` only for the export session and remove it from the preset before committing.
 
 ### Testing Checklist — iOS
 - [ ] App installs via TestFlight or Xcode
@@ -169,7 +178,7 @@ xr_features/xr_mode=0
 3. Run full testing checklist
 4. Fix issues
 5. Export AAB → upload to Google Play Console (internal testing track)
-6. Export .zip → repackage to IPA → upload to App Store Connect (TestFlight)
+6. Export .ipa on macOS → upload to App Store Connect (TestFlight)
 7. Beta test with 5-10 testers
 8. Fix final issues
 9. Release to production
