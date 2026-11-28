@@ -6,6 +6,7 @@ extends Node
 
 signal choices_shown(choices: Array)
 signal choices_hidden()
+signal choices_unavailable()
 signal choice_selected(choice_id: String)
 signal timer_expired()
 
@@ -49,11 +50,12 @@ func _process(delta: float) -> void:
 func _on_choices_presented(choices: Array) -> void:
 	_ensure_choice_ui()
 	_current_choices = choices
+	_timer_active = use_choice_timer and choices.size() > 1
+	_timer_remaining = choice_timer_seconds if _timer_active else 0.0
+	if choices.is_empty():
+		choices_unavailable.emit()
+		return
 	choices_shown.emit(choices)
-	
-	if use_choice_timer and choices.size() > 1:
-		_timer_active = true
-		_timer_remaining = choice_timer_seconds
 
 func select_choice(choice_id: String) -> void:
 	var selected: Dictionary = {}
@@ -77,17 +79,18 @@ func select_choice(choice_id: String) -> void:
 	StoryManager.make_choice(choice_id)
 
 func _on_choice_rejected(_choice_id: String) -> void:
-	# select_choice() hid the overlay before make_choice() re-checked the flag
-	# requirement. Show the still-eligible options again so the player is not
-	# stranded at the same checkpoint with no UI.
 	# Rebuild from the checkpoint: a flag flip can make a choice that was
 	# filtered out at presentation time eligible now.
+	_timer_active = false
 	var source: Dictionary = StoryManager.current_checkpoint
 	var all_choices: Array = source.get("choices", _current_choices)
 	var eligible := all_choices.filter(func(c): return StoryManager.can_show_choice(c))
 	if eligible.is_empty():
-		# Never leave an empty overlay: keep the last presented set.
-		eligible = _current_choices
+		# Refused options cannot advance the story. Offer an explicit way out
+		# instead of displaying a stale set that can never be accepted.
+		_current_choices = []
+		choices_unavailable.emit()
+		return
 	_current_choices = eligible
 	choices_shown.emit(eligible)
 

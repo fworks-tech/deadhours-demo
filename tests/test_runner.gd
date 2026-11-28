@@ -1,27 +1,38 @@
 # Headless test runner, loaded through TestRunner.tscn so autoload globals
 # resolve. Godot's exit code ignores script errors, so failures are counted
 # here and passed to quit() explicitly.
-# Use an isolated user dir so these fixtures never touch real player saves:
-# XDG_DATA_HOME=/tmp/deadhours-test-data godot --headless --path . res://tests/TestRunner.tscn
+# These fixtures write real user:// saves. Set DEADHOURS_TEST_USER_DATA and
+# redirect the platform user-data root before launch; the runner refuses to
+# continue unless OS.get_user_data_dir() is inside that root.
+# Linux: DEADHOURS_TEST_USER_DATA=/tmp/deadhours-test-data XDG_DATA_HOME=/tmp/deadhours-test-data godot --headless --path . res://tests/TestRunner.tscn
+# macOS: DEADHOURS_TEST_USER_DATA=/tmp/deadhours-test-data HOME=/tmp/deadhours-test-data godot --headless --path . res://tests/TestRunner.tscn
+# Windows PowerShell: $env:DEADHOURS_TEST_USER_DATA="$env:TEMP\deadhours-test-data"; $env:APPDATA=$env:DEADHOURS_TEST_USER_DATA; godot --headless --path . res://tests/TestRunner.tscn
 extends Node
 
 var passed := 0
 var failed := 0
 
 func _ready() -> void:
+	if not _test_user_data_is_isolated():
+		push_error("Refusing to run save fixtures without an isolated user-data root; see tests/test_runner.gd")
+		get_tree().quit(1)
+		return
 	for test_name in [
 		"test_story_validator",
 		"test_validator_fallback_entry_fixture",
 		"test_declared_start",
 		"test_wasd_input_bindings",
+		"test_user_data_guard_rejects_roots",
 		"test_story_tools_declared_entry",
 		"test_story_path_counts_are_path_dependent",
+		"test_cyclic_path_count_skips_unreachable_nodes",
 		"test_story_path_counts_are_linear_for_dags",
 		"test_save_roundtrip_and_backup",
 		"test_v1_migration",
 		"test_v1_chapter_zero_migration",
 		"test_slot_bounds",
 		"test_numeric_field_types",
+		"test_fractional_save_version_uses_backup",
 		"test_omitted_numeric_defaults",
 		"test_flags_merge_and_types",
 		"test_endings_merge",
@@ -39,6 +50,9 @@ func _ready() -> void:
 		"test_choice_requires_rechecked",
 		"test_dialogue_operator_requirements",
 		"test_rejected_choice_overlay",
+		"test_choice_timer_starts_before_overlay_signal",
+		"test_no_eligible_choices_offers_recovery",
+		"test_unavailable_choice_ui_offers_menu_recovery",
 		"test_resumed_mission_queued",
 	]:
 		var result: Variant = await call(test_name) if test_name == "test_topdown_decal_caps" else call(test_name)
@@ -47,6 +61,33 @@ func _ready() -> void:
 			push_error("FAIL %s: did not finish (runtime error?)" % test_name)
 	print("Results: %d passed, %d failed" % [passed, failed])
 	get_tree().quit(1 if failed > 0 else 0)
+
+func _test_user_data_is_isolated() -> bool:
+	return _user_data_is_inside(OS.get_user_data_dir(), OS.get_environment("DEADHOURS_TEST_USER_DATA"), OS.get_name())
+
+static func _user_data_is_inside(user_dir: String, root: String, platform: String) -> bool:
+	var normalized_root := root.replace("\\", "/").simplify_path().trim_suffix("/")
+	if normalized_root.is_empty():
+		return false
+	if platform == "Windows" and normalized_root.length() == 2 and normalized_root[1] == ":":
+		return false
+	var normalized_user := user_dir.replace("\\", "/").simplify_path().trim_suffix("/")
+	if platform == "Windows":
+		normalized_root = normalized_root.to_lower()
+		normalized_user = normalized_user.to_lower()
+	return normalized_user == normalized_root or normalized_user.begins_with(normalized_root + "/")
+
+func test_user_data_guard_rejects_roots() -> bool:
+	check(not _user_data_is_inside("C:/Users/player/AppData", "C:/", "Windows"),
+		"Windows drive root is not an approved test directory")
+	check(not _user_data_is_inside("C:/Users/player/AppData", "C:", "Windows"),
+		"Windows drive-only root is not an approved test directory")
+	check(not _user_data_is_inside("/home/player/saves", "/", "Linux"),
+		"filesystem root is not an approved test directory")
+	check(_user_data_is_inside("C:/Temp/deadhours-test-data/Godot/app_userdata/Dead Hours",
+		"C:/Temp/deadhours-test-data", "Windows"),
+		"Windows test subdirectory is accepted")
+	return true
 
 func check(condition: bool, label: String) -> void:
 	if condition:
@@ -90,8 +131,11 @@ func test_validator_fallback_entry_fixture() -> bool:
 	check(script._fallback_entry_id(discarded, {}) == "",
 		"validator rejects a fallback entry Pass 1 discarded")
 	var collected := {"1": {"checkpoints": {"good": {}}}}
-	check(script._fallback_entry_id(collected, {"good": {}}) == "good",
-		"validator still selects a collected first checkpoint")
+	check(script._fallback_entry_id(collected, {"good": {}}) == "",
+		"validator rejects an empty fallback checkpoint")
+	var usable := {"1": {"checkpoints": {"good": {"type": "cutscene"}}}}
+	check(script._fallback_entry_id(usable, {"good": {"type": "cutscene"}}) == "good",
+		"validator still selects a nonempty collected first checkpoint")
 	return true
 
 func test_declared_start() -> bool:
@@ -122,10 +166,14 @@ func test_story_tools_declared_entry() -> bool:
 	check(StoryTools.get_reachable_checkpoints("", {"chapters": {"1": {"checkpoints": null}}}).is_empty(),
 		"invalid checkpoint collection does not break reachability")
 	var empty_declared := {"start_checkpoint": "empty", "chapters": {"1": {"checkpoints": {
-		"fallback": {}, "empty": {},
+		"fallback": {"type": "cutscene"}, "empty": {},
 	}}}}
 	check(StoryTools.get_orphan_checkpoints("", empty_declared) == ["empty"],
 		"empty declared checkpoint falls back to the chapter entry")
+	check(StoryTools.get_reachable_checkpoints("", {"chapters": {"1": {"checkpoints": {
+		"empty": {}, "later": {"next": "target"}, "target": {},
+	}}}}).is_empty(),
+		"empty fallback checkpoint is not used as a reachability entry")
 	return true
 
 func test_story_path_counts_are_path_dependent() -> bool:
@@ -145,6 +193,17 @@ func test_story_path_counts_are_path_dependent() -> bool:
 	}}}}
 	check(StoryTools.count_paths_to_ending("T", "S", second_graph) == 4,
 		"path count does not reuse counts from a different ancestor path")
+	return true
+
+func test_cyclic_path_count_skips_unreachable_nodes() -> bool:
+	var graph := {"chapters": {"1": {"checkpoints": {
+		"S": {"choices": [{"next": "A"}, {"next": "T"}, {"next": "dead"}]},
+		"A": {"choices": [{"next": "S"}, {"next": "T"}]},
+		"T": {"type": "end"},
+		"dead": null,
+	}}}}
+	check(StoryTools.count_paths_to_ending("T", "S", graph) == 2,
+		"cyclic path count skips branches that cannot reach the target")
 	return true
 
 func test_story_path_counts_are_linear_for_dags() -> bool:
@@ -280,6 +339,25 @@ func test_numeric_field_types() -> bool:
 	SaveManager.delete_save(2)
 	return true
 
+func test_fractional_save_version_uses_backup() -> bool:
+	SaveManager.delete_save(3)
+	FlagsManager.reset_all_flags()
+	FlagsManager.set_flag("trust_elena", 6)
+	SaveManager.save_game(3)
+	FlagsManager.set_flag("trust_elena", 7)
+	SaveManager.save_game(3)
+	var path := "user://saves/save_slot_3.json"
+	var data := SaveManager._read_save(path)
+	data["version"] = 2.9
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(data))
+	f.close()
+	check(SaveManager.load_game(3), "fractional primary version falls back to a valid backup")
+	check(FlagsManager.get_flag("trust_elena") == 6, "fractional primary cannot replace the backup state")
+	SaveManager.delete_save(3)
+	FlagsManager.reset_all_flags()
+	return true
+
 func test_omitted_numeric_defaults() -> bool:
 	SaveManager.delete_save(3)
 	var path := "user://saves/save_slot_3.json"
@@ -385,8 +463,12 @@ func test_restored_ending_fallback() -> bool:
 	scene._content_layer = content_layer
 	StoryManager.current_checkpoint = {
 		"type": "end", "end_type": "good", "scene": "res://scenes/missing.tscn",
+		"ending_title": "Restored Dawn", "narration": "Restored ending narration.",
 		"dialogue": [_story_dialogue_fixture()],
 	}
+	StoryManager.last_ending_type = "bad"
+	StoryManager.last_ending_title = "Stale title"
+	StoryManager.last_ending_narration = "Stale narration."
 	var saves := {"count": 0}
 	var on_saved := func(_slot): saves["count"] += 1
 	SaveManager.game_saved.connect(on_saved)
@@ -401,7 +483,10 @@ func test_restored_ending_fallback() -> bool:
 	dialogue.advance()
 	check(SceneManager._pending_scene == "res://scenes/ui/GameOverScreen.tscn",
 		"restored ending opens GameOverScreen after fallback dialogue")
-	check(StoryManager.last_ending_type == "good", "restored ending metadata reaches the results screen")
+	check(StoryManager.last_ending_type == "good", "restored ending type reaches the results screen")
+	check(StoryManager.last_ending_title == "Restored Dawn", "restored ending title replaces stale metadata")
+	check(StoryManager.last_ending_narration == "Restored ending narration.",
+		"restored ending narration replaces stale metadata")
 	check(saves["count"] == 0, "restored ending does not overwrite slot 0")
 	if SaveManager.game_saved.is_connected(on_saved):
 		SaveManager.game_saved.disconnect(on_saved)
@@ -601,6 +686,72 @@ func test_rejected_choice_overlay() -> bool:
 	check(order == ["selected", "hidden"], "accepted choice emits selection before hiding the overlay")
 	StoryManager.load_story_data()
 	FlagsManager.reset_all_flags()
+	return true
+
+func test_choice_timer_starts_before_overlay_signal() -> bool:
+	var timer_state := {"active": false}
+	var on_shown := func(_choices): timer_state["active"] = ChoiceManager.is_timer_active()
+	ChoiceManager.choices_shown.connect(on_shown, CONNECT_ONE_SHOT)
+	ChoiceManager.use_choice_timer = true
+	StoryManager.story_data = {"chapters": {"1": {"checkpoints": {
+		"probe_choice": {"id": "probe_choice", "chapter": 1, "type": "choice", "choices": [
+			{"id": "a", "next": "probe_a"},
+			{"id": "b", "next": "probe_a"},
+		]},
+		"probe_a": {"id": "probe_a", "chapter": 1, "type": "cutscene"},
+	}}}}
+	StoryManager.enter_checkpoint("probe_choice")
+	check(timer_state["active"], "choice countdown is active when the overlay is shown")
+	ChoiceManager.use_choice_timer = false
+	ChoiceManager.hide_choices()
+	StoryManager.load_story_data()
+	return true
+
+func test_no_eligible_choices_offers_recovery() -> bool:
+	var counts := {"shown": 0, "unavailable": 0}
+	var on_shown := func(_choices): counts["shown"] += 1
+	var on_unavailable := func(): counts["unavailable"] += 1
+	ChoiceManager.choices_shown.connect(on_shown)
+	ChoiceManager.choices_unavailable.connect(on_unavailable)
+	StoryManager.story_data = {"chapters": {"1": {"checkpoints": {
+		"probe_choice": {"id": "probe_choice", "chapter": 1, "type": "choice", "choices": [
+			{"id": "blocked", "requires": {"met_elena": true}, "next": "probe_a"},
+		]},
+		"probe_a": {"id": "probe_a", "chapter": 1, "type": "cutscene"},
+	}}}}
+	FlagsManager.reset_all_flags()
+	FlagsManager.set_flag("met_elena", true)
+	StoryManager.enter_checkpoint("probe_choice")
+	FlagsManager.set_flag("met_elena", false)
+	ChoiceManager.select_choice("blocked")
+	check(counts["unavailable"] == 1, "rejected choice offers explicit recovery when none remain eligible")
+	check(ChoiceManager.get_current_choices().is_empty(), "recovery does not re-present refused choices")
+	StoryManager.enter_checkpoint("probe_choice")
+	check(counts["unavailable"] == 2, "initially empty choice set also offers explicit recovery")
+	check(counts["shown"] == 1, "empty choice sets are never presented as usable options")
+	ChoiceManager.choices_shown.disconnect(on_shown)
+	ChoiceManager.choices_unavailable.disconnect(on_unavailable)
+	ChoiceManager.hide_choices()
+	StoryManager.load_story_data()
+	FlagsManager.reset_all_flags()
+	return true
+
+func test_unavailable_choice_ui_offers_menu_recovery() -> bool:
+	var ui: Control = load("res://scenes/ui/ChoiceUI.tscn").instantiate()
+	add_child(ui)
+	ui._on_choices_unavailable()
+	check(ui.visible, "unavailable-choice recovery is visible")
+	check(ui._choice_buttons.size() == 1 and ui._choice_buttons[0].text == tr("Quit to Menu"),
+		"unavailable-choice recovery offers a menu button")
+	SceneManager._is_transitioning = true
+	SceneManager._pending_scene = ""
+	ui._choice_buttons[0].pressed.emit()
+	check(SceneManager._pending_scene == "res://scenes/ui/MainMenu.tscn",
+		"unavailable-choice recovery returns to the main menu")
+	check(not ui.visible, "unavailable-choice recovery hides the overlay before transitioning")
+	ui.free()
+	SceneManager._pending_scene = ""
+	SceneManager._is_transitioning = false
 	return true
 
 func test_resumed_mission_queued() -> bool:

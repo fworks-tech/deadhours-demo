@@ -19,6 +19,9 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Python gate tests
+        run: python -m unittest discover -s tools -p "test_*.py" -v
+
       - name: Presets and story graph
         run: python tools/ci_checks.py
 
@@ -37,19 +40,21 @@ jobs:
         timeout-minutes: 5
         env:
           XDG_DATA_HOME: ${{ runner.temp }}/godot-userdata
+          DEADHOURS_TEST_USER_DATA: ${{ runner.temp }}/godot-userdata
         run: godot --headless --path . res://tests/TestRunner.tscn > test.log 2> test.err
 
       - name: Test output and error gate
         if: always()
         run: |
           cat test.log test.err || true
-          if grep -nE "SCRIPT ERROR|^ERROR:" test.log test.err; then exit 1; fi
+          if grep -nE "SCRIPT ERROR|^ERROR:" test.log test.err | grep -vF "resources still in use at exit"; then exit 1; fi
           grep -q "Results: .* 0 failed" test.log
 
       - name: Top-down smoke test
         timeout-minutes: 5
         env:
           XDG_DATA_HOME: ${{ runner.temp }}/godot-userdata
+          DEADHOURS_TEST_USER_DATA: ${{ runner.temp }}/godot-userdata
         run: |
           godot --headless --path . res://tools/TopDownSmokeTest.tscn > smoke.log 2> smoke.err || { cat smoke.log smoke.err; exit 1; }
           if grep -nE "SCRIPT ERROR|^ERROR:|SMOKE: FAIL" smoke.log smoke.err | grep -vF "resources still in use at exit"; then exit 1; fi

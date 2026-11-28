@@ -116,9 +116,13 @@ func _read_save(path: String) -> Dictionary:
 func _prepare_candidate(data: Dictionary) -> Dictionary:
 	if data.is_empty():
 		return {}
-	# Reject non-numeric versions before int() — int({}) is a runtime error.
+	# Reject non-numeric or fractional versions before int() — int({}) is a
+	# runtime error and int(2.9) would silently accept a malformed save.
 	var supplied: Variant = data.get("version", 1)
 	if typeof(supplied) != TYPE_INT and typeof(supplied) != TYPE_FLOAT:
+		save_error.emit("Save file has an unsupported version")
+		return {}
+	if typeof(supplied) == TYPE_FLOAT and (not is_finite(float(supplied)) or float(supplied) != floor(float(supplied))):
 		save_error.emit("Save file has an unsupported version")
 		return {}
 	var version := int(supplied)

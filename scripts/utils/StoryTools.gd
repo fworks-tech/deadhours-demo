@@ -77,7 +77,9 @@ static func _default_start_id(data: Dictionary, all_cps: Dictionary) -> String:
 	var checkpoints: Variant = chapter.get("checkpoints", {})
 	if not checkpoints is Dictionary or checkpoints.is_empty():
 		return ""
-	return str(checkpoints.keys()[0])
+	var first_id := str(checkpoints.keys()[0])
+	var checkpoint: Variant = checkpoints[first_id]
+	return first_id if checkpoint is Dictionary and not checkpoint.is_empty() else ""
 
 ## Returns an Array of checkpoint IDs reachable starting from entry points.
 static func get_reachable_checkpoints(start_id: String = "", story_data: Dictionary = {}) -> Array[String]:
@@ -179,7 +181,7 @@ static func count_paths_to_ending(ending_id: String, start_id: String = "ch1_sta
 		var memo: Dictionary = {}
 		return _count_paths_dag_dfs(start_id, ending_id, all_cps, memo, can_reach_target)
 	var visited_in_path: Dictionary = {}
-	return _count_paths_dfs(start_id, ending_id, all_cps, visited_in_path)
+	return _count_paths_dfs(start_id, ending_id, all_cps, visited_in_path, can_reach_target)
 
 static func _nodes_reaching_target(target_id: String, all_cps: Dictionary) -> Dictionary:
 	var reverse: Dictionary = {}
@@ -261,7 +263,7 @@ static func _count_paths_dag_dfs(curr_id: String, target_id: String, all_cps: Di
 	memo[curr_id] = total_paths
 	return total_paths
 
-static func _count_paths_dfs(curr_id: String, target_id: String, all_cps: Dictionary, visited: Dictionary) -> int:
+static func _count_paths_dfs(curr_id: String, target_id: String, all_cps: Dictionary, visited: Dictionary, can_reach_target: Dictionary) -> int:
 	if curr_id == target_id:
 		return 1
 
@@ -276,16 +278,16 @@ static func _count_paths_dfs(curr_id: String, target_id: String, all_cps: Dictio
 	# Linear next link
 	if cp.has("next"):
 		var next_id: String = str(cp.get("next", ""))
-		if not next_id.is_empty() and all_cps.has(next_id):
-			total_paths += _count_paths_dfs(next_id, target_id, all_cps, visited)
+		if not next_id.is_empty() and all_cps.has(next_id) and can_reach_target.has(next_id):
+			total_paths += _count_paths_dfs(next_id, target_id, all_cps, visited, can_reach_target)
 
 	# Choice links
 	if cp.has("choices") and cp["choices"] is Array:
 		for choice in cp["choices"]:
 			if choice is Dictionary:
 				var c_next: String = str(choice.get("next", ""))
-				if not c_next.is_empty() and all_cps.has(c_next):
-					total_paths += _count_paths_dfs(c_next, target_id, all_cps, visited)
+				if not c_next.is_empty() and all_cps.has(c_next) and can_reach_target.has(c_next):
+					total_paths += _count_paths_dfs(c_next, target_id, all_cps, visited, can_reach_target)
 
 	visited.erase(curr_id)
 	return total_paths
