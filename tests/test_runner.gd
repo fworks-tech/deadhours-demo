@@ -39,6 +39,8 @@ func _ready() -> void:
 		if call(test_name) != true:
 			failed += 1
 			push_error("FAIL %s: did not finish (runtime error?)" % test_name)
+	# Let transient particle timers and deferred frees finish before exit.
+	await get_tree().create_timer(1.0).timeout
 	print("Results: %d passed, %d failed" % [passed, failed])
 	get_tree().quit(1 if failed > 0 else 0)
 
