@@ -120,7 +120,7 @@ Godot 4.3 supports two iOS delivery paths:
 - **Direct IPA:** keep `application/export_project_only=false` and export the `.ipa` on macOS.
 - **Xcode project:** enable `application/export_project_only=true`, export to a folder, open the generated `.xcodeproj`, then build, archive, and distribute from Xcode.
 
-The committed presets use direct IPA export. Set `application/app_store_team_id` only for the export session and remove it from the preset before committing.
+The committed presets use direct IPA export with Godot's automatic-signing identity defaults and empty profile UUIDs. Set `application/app_store_team_id` only for the export session and remove it from the preset before committing.
 
 ### Testing Checklist — iOS
 - [ ] App installs via TestFlight or Xcode
@@ -178,7 +178,7 @@ The committed presets use direct IPA export. Set `application/app_store_team_id`
 3. Run full testing checklist
 4. Fix issues
 5. Export AAB → upload to Google Play Console (internal testing track)
-6. Export .ipa on macOS → upload to App Store Connect (TestFlight)
+6. Select the iOS Release preset, clear Export With Debug (or use --export-release), export .ipa on macOS → upload to App Store Connect (TestFlight)
 7. Beta test with 5-10 testers
 8. Fix final issues
 9. Release to production
