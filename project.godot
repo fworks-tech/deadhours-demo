@@ -22,9 +22,9 @@ StoryManager="*res://autoload/StoryManager.gd"
 ChoiceManager="*res://autoload/ChoiceManager.gd"
 FlagsManager="*res://autoload/FlagsManager.gd"
 SaveManager="*res://autoload/SaveManager.gd"
+SettingsManager="*res://autoload/SettingsManager.gd"
 AudioManager="*res://autoload/AudioManager.gd"
 SceneManager="*res://autoload/SceneManager.gd"
-SettingsManager="*res://autoload/SettingsManager.gd"
 BackgroundManager="*res://autoload/BackgroundManager.gd"
 
 [display]

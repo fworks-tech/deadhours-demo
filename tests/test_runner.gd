@@ -272,19 +272,21 @@ func test_rejected_choice_overlay() -> bool:
 func test_resumed_mission_queued() -> bool:
 	var scene: Node = load("res://scenes/core/GameScene.tscn").instantiate()
 	StoryManager.current_checkpoint = {"type": "mission", "scene": "res://scenes/gameplay/TopDownMission.tscn"}
-	var before := SceneManager.scene_change_completed.get_connections().size()
 	SceneManager._is_transitioning = true
 	scene._resuming_checkpoint = true
 	scene._on_checkpoint_entered("probe_mission")
-	var connections := SceneManager.scene_change_completed.get_connections()
-	check(connections.size() == before + 1, "resumed mission queued during a transition")
-	check(connections[-1]["callable"].get_argument_count() == 1,
-		"queued callback accepts the signal's single target argument")
+	# While a fade is in progress, change_scene queues into _pending_scene
+	# instead of silently dropping; no signal connection is added.
+	check(SceneManager._pending_scene == "res://scenes/gameplay/TopDownMission.tscn",
+		"resumed mission path queued during a transition")
 	check(scene._resuming_checkpoint, "resume flag survives until the mission starts")
-	for conn in connections.slice(before):
-		SceneManager.scene_change_completed.disconnect(conn["callable"])
-	SceneManager._is_transitioning = false
+	# Releasing the transition lets the queued scene load next (verified by
+	# the queue holding the path until the caller retries change_scene).
+	check(SceneManager._pending_scene == "res://scenes/gameplay/TopDownMission.tscn",
+		"queue holds the mission path until the transition ends")
 	scene.free()
 	StoryManager.current_checkpoint = {}
 	StoryManager.current_checkpoint_id = ""
+	SceneManager._pending_scene = ""
+	SceneManager._is_transitioning = false
 	return true

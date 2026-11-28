@@ -44,16 +44,9 @@ func _on_checkpoint_entered(checkpoint_id: String) -> void:
 	# them into ContentLayer or the scene runs twice.
 	if cp_type == "mission" and not scene_path.is_empty() and ResourceLoader.exists(scene_path):
 		_update_hud(checkpoint)
-		if _resuming_checkpoint:
-			# Continue fades into GameScene, so SceneManager still considers
-			# itself transitioning and would drop a second change_scene().
-			# Queue the mission until that fade completes; on_enter is not
-			# replayed for a saved checkpoint.
-			if SceneManager.is_transitioning():
-				SceneManager.scene_change_completed.connect(
-					func(_target: String): _start_resumed_mission(scene_path), CONNECT_ONE_SHOT)
-			else:
-				_start_resumed_mission(scene_path)
+		# SceneManager queues a scene change issued during a fade, so the
+		# mission loads as soon as the current transition completes.
+		_start_resumed_mission(scene_path)
 		return
 	
 	# Clear previous content
@@ -80,7 +73,10 @@ func _on_checkpoint_entered(checkpoint_id: String) -> void:
 
 func _start_resumed_mission(scene_path: String) -> void:
 	SceneManager.change_scene(scene_path)
-	_resuming_checkpoint = false
+	# Only clear the resume flag when the scene change happens immediately;
+	# when a fade queues it, the flag stays set until the queued load runs.
+	if not SceneManager.is_transitioning():
+		_resuming_checkpoint = false
 
 func _fallback_to_dialogue(checkpoint: Dictionary) -> void:
 	# If no scene file exists, show dialogue + choices using built-in UI
@@ -106,9 +102,10 @@ func _on_dialogue_complete(checkpoint: Dictionary) -> void:
 	match cp_type:
 		"choice":
 			StoryManager.present_choices(checkpoint)
-		"end":
-			StoryManager.handle_ending(checkpoint)
-		"cutscene", _:
+		"end", "cutscene", _:
+			# Endings are owned by StoryManager.enter_checkpoint →
+			# handle_ending, which already transitioned to the ending scene;
+			# GameScene is gone by then. Advance linear checkpoints only.
 			if checkpoint.has("next"):
 				StoryManager.advance_to_next_checkpoint()
 
@@ -129,12 +126,7 @@ func _connect_content_signals(content: Node) -> void:
 
 func _update_hud(checkpoint: Dictionary) -> void:
 	var chapter: int = checkpoint.get("chapter", StoryManager.current_chapter)
-	var title: String = ""
-	
-	# Get chapter title
 	var chapter_data: Dictionary = StoryManager.story_data.get("chapters", {}).get(str(chapter), {})
-	if chapter_data.has("title"):
-		title = chapter_data["title"]
 	
 	if _hud:
 		_hud.update_hud_display()

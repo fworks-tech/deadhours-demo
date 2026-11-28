@@ -61,6 +61,10 @@ var current_checkpoint: Dictionary = {}
 var current_chapter: int = 1
 var story_path_history: Array[String] = []
 
+# Checkpoint id → data, built at load so lookups are O(1) instead of a
+# full chapters × checkpoints scan on every enter_checkpoint / save.
+var _checkpoint_index: Dictionary = {}
+
 const STORY_DATA_PATH := "res://assets/data/story.json"
 const GAME_SCENE_PATH := "res://scenes/core/GameScene.tscn"
 const SAVE_HISTORY_LIMIT := 500
@@ -87,8 +91,32 @@ func load_story_data() -> bool:
 		return false
 
 	story_data = json.data
+	_build_checkpoint_index()
 	story_loaded.emit()
 	return true
+
+func _build_checkpoint_index() -> void:
+	_checkpoint_index = {}
+	var chapters: Dictionary = story_data.get("chapters", {})
+	for chapter_key in chapters:
+		var chapter: Dictionary = chapters[chapter_key]
+		var cps: Dictionary = chapter.get("checkpoints", {})
+		if cps is Dictionary:
+			for cp_id in cps:
+				_checkpoint_index[cp_id] = cps[cp_id]
+
+func find_checkpoint(checkpoint_id: String) -> Dictionary:
+	if _checkpoint_index.has(checkpoint_id):
+		return _checkpoint_index[checkpoint_id]
+	# Fallback for synthetic checkpoints registered directly on story_data
+	# (e.g. in tests); keep behavior compatible with the old full scan.
+	var chapters: Dictionary = story_data.get("chapters", {})
+	for chapter_key in chapters:
+		var chapter: Dictionary = chapters[chapter_key]
+		var checkpoints: Dictionary = chapter.get("checkpoints", {})
+		if checkpoints.has(checkpoint_id):
+			return checkpoints[checkpoint_id]
+	return {}
 
 func get_entry_checkpoint_id() -> String:
 	## Explicit start_checkpoint wins; otherwise the first checkpoint of the
@@ -227,15 +255,6 @@ func make_choice(choice_id: String) -> void:
 	enter_checkpoint(next_id)
 	SaveManager.auto_save()
 
-func find_checkpoint(checkpoint_id: String) -> Dictionary:
-	var chapters: Dictionary = story_data.get("chapters", {})
-	for chapter_key in chapters:
-		var chapter: Dictionary = chapters[chapter_key]
-		var checkpoints: Dictionary = chapter.get("checkpoints", {})
-		if checkpoints.has(checkpoint_id):
-			return checkpoints[checkpoint_id]
-	return {}
-
 func get_current_chapter_data() -> Dictionary:
 	var chapters: Dictionary = story_data.get("chapters", {})
 	return chapters.get(str(current_chapter), {})
@@ -260,7 +279,11 @@ func handle_ending(checkpoint: Dictionary) -> void:
 	
 	ending_reached.emit(end_type)
 	GameManager.change_state(GameManager.GameManagerState.EPILOGUE)
-	SceneManager.change_scene("res://scenes/ui/GameOverScreen.tscn")
+	var scene_path: String = checkpoint.get("scene", "")
+	if not scene_path.is_empty() and ResourceLoader.exists(scene_path):
+		SceneManager.change_scene(scene_path)
+	else:
+		SceneManager.change_scene("res://scenes/ui/GameOverScreen.tscn")
 
 func get_total_endings() -> int:
 	var count := 0

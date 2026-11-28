@@ -112,6 +112,22 @@ func _initialize_defaults() -> void:
 		
 		# Endings unlocked (persist across playthroughs)
 		"endings_seen": [],
+
+		# Top-down mission results (registered so they survive save/load).
+		# Keys are written by TopDownMission on completion: <mission_id>_complete,
+		# <mission_id>_kills, <mission_id>_alerted, <mission_id>_time.
+		"ch1_fireescape_complete": false,
+		"ch1_fireescape_kills": 0,
+		"ch1_fireescape_alerted": false,
+		"ch1_fireescape_time": 0.0,
+		"ch1_stairwell_complete": false,
+		"ch1_stairwell_kills": 0,
+		"ch1_stairwell_alerted": false,
+		"ch1_stairwell_time": 0.0,
+		"ch2_sneak_complete": false,
+		"ch2_sneak_kills": 0,
+		"ch2_sneak_alerted": false,
+		"ch2_sneak_time": 0.0,
 	}
 	reset_all_flags()
 
