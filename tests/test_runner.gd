@@ -11,6 +11,7 @@ var failed := 0
 func _ready() -> void:
 	for test_name in [
 		"test_story_validator",
+		"test_validator_fallback_entry_fixture",
 		"test_declared_start",
 		"test_save_roundtrip_and_backup",
 		"test_v1_migration",
@@ -41,6 +42,18 @@ func test_story_validator() -> bool:
 	var script: GDScript = load("res://addons/story_validator/StoryValidator.gd")
 	var result: Dictionary = script.validate_story()
 	check((result.get("errors", []) as Array).is_empty(), "story validator reports no errors")
+	return true
+
+func test_validator_fallback_entry_fixture() -> bool:
+	var script: GDScript = load("res://addons/story_validator/StoryValidator.gd")
+	# Pass 1 discards a checkpoint whose value is not an object; the fallback
+	# entry must not resurrect it.
+	var discarded := {"1": {"checkpoints": {"bad": null}}}
+	check(script._fallback_entry_id(discarded, {}) == "",
+		"validator rejects a fallback entry Pass 1 discarded")
+	var collected := {"1": {"checkpoints": {"good": {}}}}
+	check(script._fallback_entry_id(collected, {"good": {}}) == "good",
+		"validator still selects a collected first checkpoint")
 	return true
 
 func test_declared_start() -> bool:

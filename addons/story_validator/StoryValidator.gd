@@ -105,18 +105,9 @@ static func validate_story() -> Dictionary:
 	else:
 		# Same rule as StoryManager.get_entry_checkpoint_id(): only the
 		# lowest-numbered chapter is considered as the fallback.
-		var chapter_keys := chapters.keys()
-		chapter_keys.sort_custom(func(a, b): return int(str(a)) < int(str(b)))
-		if not chapter_keys.is_empty():
-			var first_chapter = chapters[chapter_keys[0]]
-			if first_chapter is Dictionary:
-				var cps = first_chapter.get("checkpoints", {})
-				if cps is Dictionary and not cps.is_empty():
-					var first_id := str(cps.keys()[0])
-					# Pass 1 may have skipped this checkpoint as invalid; a
-					# discarded entry must not hide the missing-entry error.
-					if all_checkpoints.has(first_id):
-						entry_points.append(first_id)
+		var fallback := _fallback_entry_id(chapters, all_checkpoints)
+		if not fallback.is_empty():
+			entry_points.append(fallback)
 	if entry_points.is_empty():
 		errors.append("No valid start_checkpoint and no checkpoint in the lowest-numbered chapter")
 	
@@ -252,3 +243,19 @@ static func validate_story() -> Dictionary:
 		"orphans": orphans,
 		"duplicates": duplicate_ids
 	}
+
+static func _fallback_entry_id(chapters: Dictionary, all_checkpoints: Dictionary) -> String:
+	var chapter_keys := chapters.keys()
+	chapter_keys.sort_custom(func(a, b): return int(str(a)) < int(str(b)))
+	if chapter_keys.is_empty():
+		return ""
+	var first_chapter = chapters[chapter_keys[0]]
+	if not (first_chapter is Dictionary):
+		return ""
+	var cps = first_chapter.get("checkpoints", {})
+	if not (cps is Dictionary) or cps.is_empty():
+		return ""
+	var first_id := str(cps.keys()[0])
+	# Pass 1 may have skipped this checkpoint as invalid; a discarded entry
+	# must not hide the missing-entry error.
+	return first_id if all_checkpoints.has(first_id) else ""
