@@ -6,6 +6,7 @@ Godot tests run, so a broken config fails fast on a clean checkout.
 """
 
 import configparser
+import csv
 import json
 import sys
 from pathlib import Path
@@ -97,6 +98,40 @@ def check_story():
     end_count = sum(1 for cp in checkpoints.values() if cp.get("type") == "end")
     if end_count != story.get("total_endings"):
         errors.append(f"story.json: total_endings={story.get('total_endings')} but {end_count} end checkpoints")
+
+    check_locale_coverage(story)
+
+
+def check_locale_coverage(story):
+    available = {}
+    for locale in ("en", "pt_BR"):
+        path = ROOT / "locale" / f"{locale}.csv"
+        try:
+            with path.open(encoding="utf-8-sig", newline="") as handle:
+                reader = csv.reader(handle)
+                next(reader, None)
+                available[locale] = {row[0] for row in reader if row}
+        except OSError as exc:
+            errors.append(f"locale/{locale}.csv: cannot load: {exc}")
+            return
+
+    strings = set()
+
+    def walk(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key in ("text", "line", "description", "consequence_text") and isinstance(value, str):
+                    strings.add(value)
+                else:
+                    walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(story)
+    for locale, keys in available.items():
+        for text in sorted(strings - keys):
+            errors.append(f"locale/{locale}.csv: missing key {text[:80]!r}")
 
 
 if __name__ == "__main__":

@@ -11,6 +11,7 @@ func _ready() -> void:
 		"test_story_validator",
 		"test_declared_start",
 		"test_save_roundtrip_and_backup",
+		"test_v1_migration",
 		"test_slot_bounds",
 		"test_flags_merge_and_types",
 		"test_checkpoint_sync",
@@ -67,8 +68,32 @@ func test_save_roundtrip_and_backup() -> bool:
 	f.close()
 	check(SaveManager.load_game(2), "truncated primary falls back to backup")
 	check(FlagsManager.get_flag("trust_elena") == 7, "backup state restored")
+	# A crash between the two renames leaves only .bak; the slot must stay usable.
+	DirAccess.remove_absolute(path)
+	check(SaveManager.has_save(2), "backup-only slot is discoverable")
+	check(SaveManager.load_game(2), "backup-only slot loads")
 	SaveManager.delete_save(2)
 	check(not FileAccess.file_exists(path) and not FileAccess.file_exists(path + ".bak"), "delete removes save and backup")
+	return true
+
+func test_v1_migration() -> bool:
+	SaveManager.delete_save(3)
+	var path := "user://saves/save_slot_3.json"
+	var v1 := {
+		"version": 1,
+		"timestamp": 1.0,
+		"play_time": 5.0,
+		"chapter": 1,
+		"story": {"current_checkpoint_id": "ch1_start", "current_chapter": 1, "story_path_history": []},
+		"flags": {"trust_elena": 6},
+	}
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(v1))
+	f.close()
+	check(SaveManager.load_game(3), "v1 save loads after migration")
+	check(GameManager.current_checkpoint == "ch1_start", "v1 checkpoint migrated")
+	check(FlagsManager.get_flag("trust_elena") == 6, "v1 flags preserved")
+	SaveManager.delete_save(3)
 	return true
 
 func test_slot_bounds() -> bool:
@@ -77,6 +102,11 @@ func test_slot_bounds() -> bool:
 	check(not FileAccess.file_exists("user://saves/save_slot_-1.json"), "negative slot rejected")
 	check(not FileAccess.file_exists("user://saves/save_slot_99.json"), "out-of-range slot rejected")
 	check(not SaveManager.load_game(99), "out-of-range load rejected")
+	var bad := FileAccess.open("user://saves/save_slot_1.json", FileAccess.WRITE)
+	bad.store_string("{\"version\":-1000000000,\"story\":{},\"flags\":{}}")
+	bad.close()
+	check(not SaveManager.load_game(1), "unsupported low version rejected")
+	SaveManager.delete_save(1)
 	return true
 
 func test_flags_merge_and_types() -> bool:
@@ -108,6 +138,7 @@ func test_checkpoint_sync() -> bool:
 func test_choice_requires_rechecked() -> bool:
 	FlagsManager.reset_all_flags()
 	FlagsManager.set_flag("trust_elena", 0)
+	StoryManager.current_checkpoint_id = "probe_a"
 	StoryManager.current_checkpoint = {"choices": [{
 		"id": "locked",
 		"requires": {"met_elena": true},
@@ -117,4 +148,6 @@ func test_choice_requires_rechecked() -> bool:
 	StoryManager.make_choice("locked")
 	check(FlagsManager.get_flag("trust_elena") == 0, "ineligible choice applies no effects")
 	check(StoryManager.current_checkpoint_id == "probe_a", "ineligible choice does not advance")
+	StoryManager.load_story_data()
+	FlagsManager.reset_all_flags()
 	return true

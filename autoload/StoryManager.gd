@@ -50,6 +50,7 @@ var last_ending_title: String = ""
 var last_ending_narration: String = ""
 signal choice_presented(choices: Array)
 signal choice_made(choice_id: String)
+signal choice_rejected(choice_id: String)
 signal story_loaded()
 signal chapter_changed(chapter: int)
 signal ending_reached(ending_type: String)
@@ -206,6 +207,7 @@ func make_choice(choice_id: String) -> void:
 	# selections cannot apply effects they no longer qualify for.
 	if not can_show_choice(selected_choice):
 		push_warning("Choice is no longer available: " + choice_id)
+		choice_rejected.emit(choice_id)
 		return
 
 	# Apply choice effects

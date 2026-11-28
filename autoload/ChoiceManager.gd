@@ -21,6 +21,7 @@ const CHOICE_UI_SCENE := preload("res://scenes/ui/ChoiceUI.tscn")
 
 func _ready() -> void:
 	StoryManager.choice_presented.connect(_on_choices_presented)
+	StoryManager.choice_rejected.connect(_on_choice_rejected)
 	_ensure_choice_ui()
 
 func _ensure_choice_ui() -> void:
@@ -63,6 +64,13 @@ func select_choice(choice_id: String) -> void:
 	choice_selected.emit(choice_id)
 	choices_hidden.emit()
 	StoryManager.make_choice(choice_id)
+
+func _on_choice_rejected(_choice_id: String) -> void:
+	# select_choice() hid the overlay before make_choice() re-checked the flag
+	# requirement. Show the still-eligible options again so the player is not
+	# stranded at the same checkpoint with no UI.
+	var eligible := _current_choices.filter(func(c): return StoryManager.can_show_choice(c))
+	choices_shown.emit(eligible)
 
 func _on_timer_expired() -> void:
 	# When the timer runs out, select the last (usually "silent/default") choice

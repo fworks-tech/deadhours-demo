@@ -47,7 +47,7 @@
 
 ## Validation Method
 
-The Python validator (`validate_story.py`) checks:
+The repo gates (`tools/ci_checks.py` and `StoryValidator.validate_story()`) check:
 1. **Uniqueness** — every checkpoint ID appears exactly once across all chapters
 2. **Link integrity** — every `next` and choice target resolves to a real checkpoint ID
 3. **Reachability** — BFS from `ch1_start`; flags any unreachable node
@@ -60,7 +60,7 @@ The Python validator (`validate_story.py`) checks:
 ## How to Re-run
 
 ```bash
-python3 tools/ci_checks.py                       # graph, end count, presets
+python3 tools/ci_checks.py                       # presets, story graph, locale coverage
 # In Godot: call StoryValidator.validate_story() (Script Editor > File > Run, or CI)
 ```
 

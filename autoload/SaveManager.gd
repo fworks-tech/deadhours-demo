@@ -9,7 +9,7 @@ signal game_loaded_slot(slot: int)
 signal save_error(message: String)
 
 const SAVE_DIR := "user://saves/"
-const MAX_SLOTS := 3
+const MAX_SLOTS := 4  # slots 0-3; slot 0 is the auto-save
 const SAVE_VERSION := 2
 
 func _ready() -> void:
@@ -59,9 +59,11 @@ func _write_atomic(path: String, data: Dictionary) -> Error:
 	file.close()
 	if write_err != OK:
 		return write_err
-	if FileAccess.file_exists(path + ".bak"):
-		DirAccess.remove_absolute(path + ".bak")
+	# Rotate the backup only when a primary exists to replace. If an earlier
+	# crash left only .bak, deleting it here would destroy the sole good save.
 	if FileAccess.file_exists(path):
+		if FileAccess.file_exists(path + ".bak"):
+			DirAccess.remove_absolute(path + ".bak")
 		var err := DirAccess.rename_absolute(path, path + ".bak")
 		if err != OK:
 			return err
@@ -71,45 +73,42 @@ func load_game(slot: int) -> bool:
 	if not _valid_slot(slot):
 		return false
 	var path := _slot_path(slot)
-	var data := _read_save(path)
-	if data.is_empty():
-		save_error.emit("No readable save in slot " + str(slot))
-		return false
-
-	var version := int(data.get("version", 1))
-	if version > SAVE_VERSION:
-		save_error.emit("Save file is from a newer version")
-		return false
-	# Keep every step: removing one strands saves written at that version.
-	while version < SAVE_VERSION:
-		data = _migrate(data, version)
-		version += 1
-		data["version"] = version
-	if not _validate_save(data):
-		save_error.emit("Save file has invalid data: " + path)
-		return false
-
-	GameManager.play_time = float(data.get("play_time", 0.0))
-	GameManager.current_chapter = int(data.get("chapter", 1))
-	GameManager.current_checkpoint = String(data.get("checkpoint", ""))
-	StoryManager.load_from_save(data["story"])
-	FlagsManager.load_flags(data["flags"])
-
-	game_loaded_slot.emit(slot)
-	return true
+	# Try the primary, then the backup. A file that parses but fails migration
+	# or validation must not stop us from trying the other copy.
+	for candidate in [path, path + ".bak"]:
+		var data := _read_save(candidate)
+		if data.is_empty():
+			continue
+		var version := int(data.get("version", 1))
+		if version < 1 or version > SAVE_VERSION:
+			save_error.emit("Save file has an unsupported version")
+			continue
+		# Keep every step: removing one strands saves written at that version.
+		while version < SAVE_VERSION:
+			data = _migrate(data, version)
+			version += 1
+			data["version"] = version
+		if not _validate_save(data):
+			continue
+		GameManager.play_time = float(data.get("play_time", 0.0))
+		GameManager.current_chapter = int(data.get("chapter", 1))
+		GameManager.current_checkpoint = String(data.get("checkpoint", ""))
+		StoryManager.load_from_save(data["story"])
+		FlagsManager.load_flags(data["flags"])
+		game_loaded_slot.emit(slot)
+		return true
+	save_error.emit("No readable save in slot " + str(slot))
+	return false
 
 func _read_save(path: String) -> Dictionary:
-	for candidate in [path, path + ".bak"]:
-		if not FileAccess.file_exists(candidate):
-			continue
-		var file := FileAccess.open(candidate, FileAccess.READ)
-		if file == null:
-			continue
-		var json := JSON.new()
-		var err := json.parse(file.get_as_text())
-		file.close()
-		if err == OK and json.data is Dictionary:
-			return json.data
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {}
+	var json := JSON.new()
+	var err := json.parse(file.get_as_text())
+	file.close()
+	if err == OK and json.data is Dictionary:
+		return json.data
 	return {}
 
 func _migrate(data: Dictionary, version: int) -> Dictionary:
@@ -139,10 +138,18 @@ func _validate_save(data: Dictionary) -> bool:
 	return true
 
 func has_save(slot: int) -> bool:
-	return _valid_slot(slot) and FileAccess.file_exists(_slot_path(slot))
+	if not _valid_slot(slot):
+		return false
+	var path := _slot_path(slot)
+	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
 
 func get_save_info(slot: int) -> Dictionary:
-	var data := _read_save(_slot_path(slot)) if _valid_slot(slot) else {}
+	if not _valid_slot(slot):
+		return {}
+	var path := _slot_path(slot)
+	var data := _read_save(path)
+	if data.is_empty():
+		data = _read_save(path + ".bak")
 	if data.is_empty():
 		return {}
 	return {

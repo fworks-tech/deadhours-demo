@@ -130,7 +130,7 @@ escrito em `start_new_game()` e `load_game()` (achado 4).
 16. Prova de save versionado ausente (`tests/` não existia)
     - **O que é:** não havia teste que lesse um save v1 e verificasse a migração.
     - **Problema:** a cadeia de migração pode quebrar sem ninguém notar.
-    - **Correção:** `tests/test_runner.gd` cobre round-trip, fallback, slots, flags e choices. **Corrigido nesta PR.**
+    - **Correção:** `tests/test_runner.gd` cobre round-trip, fallback, slots, flags, choices e um fixture v1 com assertivas de migração. **Corrigido e testado nesta PR.**
 
 ### Nice to have
 

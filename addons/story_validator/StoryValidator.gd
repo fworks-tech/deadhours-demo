@@ -82,7 +82,6 @@ static func validate_story() -> Dictionary:
 			warnings.append("Chapter '" + str(chapter_key) + "' has invalid 'checkpoints' dictionary.")
 			continue
 		
-		var is_first_in_chapter := true
 		for cp_id_raw in checkpoints:
 			var cp_id := str(cp_id_raw)
 			var cp = checkpoints[cp_id_raw]
@@ -98,9 +97,19 @@ static func validate_story() -> Dictionary:
 				all_checkpoints[cp_id] = cp
 				checkpoint_chapters[cp_id] = str(chapter_key)
 			
-			if is_first_in_chapter:
-				entry_points.append(cp_id)
-				is_first_in_chapter = false
+	# Match the runtime: reachability starts at the declared start_checkpoint,
+	# falling back to the first checkpoint of the lowest-numbered chapter.
+	var declared: String = str(data.get("start_checkpoint", ""))
+	if not declared.is_empty() and all_checkpoints.has(declared):
+		entry_points.append(declared)
+	else:
+		var chapter_keys := chapters.keys()
+		chapter_keys.sort_custom(func(a, b): return int(str(a)) < int(str(b)))
+		for chapter_key in chapter_keys:
+			var cps = chapters[chapter_key].get("checkpoints", {})
+			if cps is Dictionary and not cps.is_empty():
+				entry_points.append(str(cps.keys()[0]))
+				break
 	
 	stats["total_checkpoints"] = all_checkpoints.size()
 	
