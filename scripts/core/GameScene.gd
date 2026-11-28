@@ -13,6 +13,7 @@ signal checkpoint_scene_loaded(checkpoint_id: String)
 
 var _current_content: Node = null
 var _current_checkpoint_id: String = ""
+var _restored_ending_dialogue: bool = false
 
 func _ready() -> void:
 	StoryManager.checkpoint_entered.connect(_on_checkpoint_entered)
@@ -34,7 +35,13 @@ func _restore_checkpoint(checkpoint_id: String) -> void:
 		_update_hud(checkpoint)
 		SceneManager.change_scene(scene_path)
 	elif cp_type == "end":
-		StoryManager.restore_ending(checkpoint)
+		if not scene_path.is_empty() and ResourceLoader.exists(scene_path):
+			StoryManager.restore_ending(checkpoint)
+		else:
+			# Missing ending scenes use the built-in dialogue fallback. Finish
+			# only after that dialogue, without repeating the ending save.
+			_restored_ending_dialogue = true
+			_on_checkpoint_entered(checkpoint_id)
 	else:
 		_on_checkpoint_entered(checkpoint_id)
 
@@ -97,6 +104,11 @@ func _fallback_to_dialogue(checkpoint: Dictionary) -> void:
 		_on_dialogue_complete(checkpoint)
 
 func _on_dialogue_complete(checkpoint: Dictionary) -> void:
+	if _restored_ending_dialogue:
+		_restored_ending_dialogue = false
+		StoryManager.finish_ending_scene()
+		return
+
 	var cp_type: String = checkpoint.get("type", "cutscene")
 	
 	match cp_type:

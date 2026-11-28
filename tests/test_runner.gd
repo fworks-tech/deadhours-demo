@@ -286,19 +286,29 @@ func test_normal_mission_does_not_queue() -> bool:
 
 func test_restored_ending_fallback() -> bool:
 	var scene: Node = load("res://scenes/core/GameScene.tscn").instantiate()
-	StoryManager.current_checkpoint = {"type": "end", "end_type": "good", "scene": "res://scenes/missing.tscn"}
+	var content_layer := Node2D.new()
+	add_child(content_layer)
+	scene._content_layer = content_layer
+	StoryManager.current_checkpoint = {
+		"type": "end", "end_type": "good", "scene": "res://scenes/missing.tscn",
+		"dialogue": [{"speaker": "narrator", "text": "Fallback ending"}],
+	}
 	var saves := {"count": 0}
 	var on_saved := func(_slot): saves["count"] += 1
 	SaveManager.game_saved.connect(on_saved)
 	SceneManager._is_transitioning = true
 	SceneManager._pending_scene = ""
 	scene._restore_checkpoint("probe_ending")
+	check(scene._restored_ending_dialogue, "restored ending waits for fallback dialogue")
+	check(SceneManager._pending_scene.is_empty(), "restored ending does not skip ahead to results")
+	scene._on_dialogue_complete(StoryManager.current_checkpoint)
 	check(SceneManager._pending_scene == "res://scenes/ui/GameOverScreen.tscn",
-		"restored ending with a missing scene opens GameOverScreen")
+		"restored ending opens GameOverScreen after fallback dialogue")
 	check(saves["count"] == 0, "restored ending does not overwrite slot 0")
 	if SaveManager.game_saved.is_connected(on_saved):
 		SaveManager.game_saved.disconnect(on_saved)
 	scene.free()
+	content_layer.queue_free()
 	StoryManager.current_checkpoint = {}
 	SceneManager._pending_scene = ""
 	SceneManager._is_transitioning = false
