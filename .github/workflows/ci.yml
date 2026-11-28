@@ -35,6 +35,8 @@ jobs:
 
       - name: Headless tests
         timeout-minutes: 5
+        env:
+          XDG_DATA_HOME: ${{ runner.temp }}/godot-userdata
         run: godot --headless --path . res://tests/TestRunner.tscn > test.log 2> test.err
 
       - name: Test output and error gate

@@ -135,6 +135,8 @@ func enter_checkpoint(checkpoint_id: String) -> void:
 	var ch: int = int(checkpoint.get("chapter", current_chapter))
 	if ch != current_chapter:
 		change_chapter(ch)
+	# GameManager starts at 0; without this, chapter-one autosaves are rejected.
+	GameManager.current_chapter = ch
 
 	# Handle checkpoint type first: state changes, choice presentation and
 	# ending handling are scene-independent (ChoiceUI is a root-level overlay,

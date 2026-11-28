@@ -588,8 +588,8 @@ All player-facing strings go through `tr()` with the English string as the
 key. After writing or editing story data, sync the locale CSVs:
 
 Edit `locale/en.csv` directly (`en` and `pt_BR` columns). Keep the English key
-unchanged when translating; Godot falls back to English for an empty `pt_BR`
-cell. There is no string-extraction tool in this repository.
+unchanged when translating; CI rejects an empty `en` or `pt_BR` cell. There is
+no string-extraction tool in this repository.
 
 ---
 

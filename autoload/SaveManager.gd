@@ -50,23 +50,35 @@ func save_game(slot: int) -> void:
 
 func _write_atomic(path: String, data: Dictionary) -> Error:
 	var tmp := path + ".tmp"
+	var payload := JSON.stringify(data, "\t")
 	var file := FileAccess.open(tmp, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
 	# store_string() returns void on Godot 4.3 — check the file's error instead.
-	file.store_string(JSON.stringify(data, "\t"))
+	file.store_string(payload)
 	var write_err := file.get_error()
 	file.close()
 	if write_err != OK:
 		return write_err
-	# Rotate the backup only when a primary exists to replace. If an earlier
-	# crash left only .bak, deleting it here would destroy the sole good save.
-	if FileAccess.file_exists(path):
+	# Some backends miss short writes; compare what landed before rotating.
+	var verify := FileAccess.open(tmp, FileAccess.READ)
+	if verify == null:
+		return FileAccess.get_open_error()
+	var written := verify.get_as_text()
+	verify.close()
+	if written != payload:
+		DirAccess.remove_absolute(tmp)
+		return ERR_FILE_CANT_WRITE
+	# Only rotate a primary we can actually read: a corrupt primary must never
+	# replace a good .bak that load_game just recovered from.
+	if FileAccess.file_exists(path) and _is_usable_save(path):
 		if FileAccess.file_exists(path + ".bak"):
 			DirAccess.remove_absolute(path + ".bak")
 		var err := DirAccess.rename_absolute(path, path + ".bak")
 		if err != OK:
 			return err
+	elif FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
 	return DirAccess.rename_absolute(tmp, path)
 
 func load_game(slot: int) -> bool:
@@ -76,19 +88,8 @@ func load_game(slot: int) -> bool:
 	# Try the primary, then the backup. A file that parses but fails migration
 	# or validation must not stop us from trying the other copy.
 	for candidate in [path, path + ".bak"]:
-		var data := _read_save(candidate)
+		var data := _prepare_candidate(_read_save(candidate))
 		if data.is_empty():
-			continue
-		var version := int(data.get("version", 1))
-		if version < 1 or version > SAVE_VERSION:
-			save_error.emit("Save file has an unsupported version")
-			continue
-		# Keep every step: removing one strands saves written at that version.
-		while version < SAVE_VERSION:
-			data = _migrate(data, version)
-			version += 1
-			data["version"] = version
-		if not _validate_save(data):
 			continue
 		GameManager.play_time = float(data.get("play_time", 0.0))
 		GameManager.current_chapter = int(data.get("chapter", 1))
@@ -111,6 +112,30 @@ func _read_save(path: String) -> Dictionary:
 		return json.data
 	return {}
 
+func _prepare_candidate(data: Dictionary) -> Dictionary:
+	if data.is_empty():
+		return {}
+	# Reject non-numeric versions before int() — int({}) is a runtime error.
+	var supplied: Variant = data.get("version", 1)
+	if typeof(supplied) != TYPE_INT and typeof(supplied) != TYPE_FLOAT:
+		save_error.emit("Save file has an unsupported version")
+		return {}
+	var version := int(supplied)
+	if version < 1 or version > SAVE_VERSION:
+		save_error.emit("Save file has an unsupported version")
+		return {}
+	# Keep every step: removing one strands saves written at that version.
+	while version < SAVE_VERSION:
+		data = _migrate(data, version)
+		version += 1
+		data["version"] = version
+	if not _validate_save(data):
+		return {}
+	return data
+
+func _is_usable_save(path: String) -> bool:
+	return not _prepare_candidate(_read_save(path)).is_empty()
+
 func _migrate(data: Dictionary, version: int) -> Dictionary:
 	match version:
 		1:  # v1 stored the checkpoint only in GameManager, which went stale.
@@ -128,6 +153,19 @@ func _validate_save(data: Dictionary) -> bool:
 		return false
 	if not (data["story"] is Dictionary) or not (data["flags"] is Dictionary):
 		return false
+	# Validate what load_from_save() consumes, before any manager is mutated.
+	var story: Dictionary = data["story"]
+	if not (story.get("current_checkpoint_id", "") is String):
+		return false
+	var supplied: Variant = story.get("current_chapter", 1)
+	if typeof(supplied) != TYPE_INT and typeof(supplied) != TYPE_FLOAT:
+		return false
+	var history: Variant = story.get("story_path_history", [])
+	if not (history is Array):
+		return false
+	for cp_id in history:
+		if not (cp_id is String):
+			return false
 	if not (data.get("checkpoint", "") is String):
 		return false
 	if int(data.get("chapter", 0)) < 1:

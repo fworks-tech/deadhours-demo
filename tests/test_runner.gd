@@ -1,6 +1,8 @@
 # Headless test runner, loaded through TestRunner.tscn so autoload globals
 # resolve. Godot's exit code ignores script errors, so failures are counted
 # here and passed to quit() explicitly.
+# Use an isolated user dir so these fixtures never touch real player saves:
+# XDG_DATA_HOME=/tmp/deadhours-test-data godot --headless --path . res://tests/TestRunner.tscn
 extends Node
 
 var passed := 0
@@ -16,6 +18,7 @@ func _ready() -> void:
 		"test_flags_merge_and_types",
 		"test_checkpoint_sync",
 		"test_choice_requires_rechecked",
+		"test_rejected_choice_overlay",
 	]:
 		if call(test_name) != true:
 			failed += 1
@@ -94,6 +97,7 @@ func test_v1_migration() -> bool:
 	f.close()
 	check(SaveManager.load_game(3), "v1 save loads after migration")
 	check(GameManager.current_checkpoint == "ch1_start", "v1 checkpoint migrated")
+	check(GameManager.current_chapter == 1, "v1 chapter preserved")
 	check(FlagsManager.get_flag("trust_elena") == 6, "v1 flags preserved")
 	SaveManager.delete_save(3)
 	return true
@@ -135,6 +139,7 @@ func test_checkpoint_sync() -> bool:
 	StoryManager.enter_checkpoint("probe_a")
 	check(GameManager.current_checkpoint == "probe_a", "GameManager checkpoint follows StoryManager")
 	check(GameManager.current_chapter == 1, "GameManager chapter follows StoryManager")
+	StoryManager.load_story_data()
 	return true
 
 func test_choice_requires_rechecked() -> bool:
@@ -150,6 +155,27 @@ func test_choice_requires_rechecked() -> bool:
 	StoryManager.make_choice("locked")
 	check(FlagsManager.get_flag("trust_elena") == 0, "ineligible choice applies no effects")
 	check(StoryManager.current_checkpoint_id == "probe_a", "ineligible choice does not advance")
+	StoryManager.load_story_data()
+	FlagsManager.reset_all_flags()
+	return true
+
+func test_rejected_choice_overlay() -> bool:
+	var counts := {"shown": 0, "hidden": 0}
+	ChoiceManager.choices_shown.connect(func(_choices): counts["shown"] += 1)
+	ChoiceManager.choices_hidden.connect(func(): counts["hidden"] += 1)
+	StoryManager.story_data = {"chapters": {"1": {"checkpoints": {
+		"probe_choice": {"id": "probe_choice", "chapter": 1, "type": "choice", "choices": [
+			{"id": "blocked", "requires": {"met_elena": true}, "next": "probe_a"},
+			{"id": "open", "next": "probe_a"},
+		]},
+	}}}}
+	FlagsManager.reset_all_flags()
+	FlagsManager.set_flag("met_elena", true)
+	StoryManager.enter_checkpoint("probe_choice")
+	FlagsManager.set_flag("met_elena", false)
+	ChoiceManager.select_choice("blocked")
+	check(counts["hidden"] == 0, "rejected choice does not hide the overlay")
+	check(counts["shown"] >= 2, "rejected choice re-shows eligible choices")
 	StoryManager.load_story_data()
 	FlagsManager.reset_all_flags()
 	return true

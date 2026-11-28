@@ -8,6 +8,7 @@ Godot tests run, so a broken config fails fast on a clean checkout.
 import configparser
 import csv
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -90,8 +91,11 @@ def check_story():
 
     for cp_id, cp in checkpoints.items():
         target(cp.get("next", ""), f"{cp_id}.next")
-        if cp.get("type") == "end" and not cp.get("end_type"):
-            errors.append(f"story.json: end checkpoint {cp_id} has no end_type")
+        if cp.get("type") == "end":
+            if not cp.get("end_type"):
+                errors.append(f"story.json: end checkpoint {cp_id} has no end_type")
+        elif not cp.get("next") and not cp.get("choices"):
+            errors.append(f"story.json: dead-end checkpoint {cp_id} has no next and no choices")
         for choice in cp.get("choices", []):
             choice_id = choice.get("id", "?")
             target(choice.get("next", ""), f"{cp_id}/{choice_id}.next")
@@ -111,17 +115,54 @@ def check_story():
         errors.append(f"story.json: total_endings={story.get('total_endings')} but {end_count} end checkpoints")
 
     check_locale_coverage(story)
+    check_flag_references(story)
+
+
+def check_flag_references(story):
+    source = (ROOT / "autoload" / "FlagsManager.gd").read_text(encoding="utf-8")
+    match = re.search(r"_default_flags\s*=\s*\{(.*?)\n\s*\}", source, re.S)
+    if not match:
+        errors.append("FlagsManager.gd: cannot find _default_flags")
+        return
+    defaults = set(re.findall(r'"([A-Za-z0-9_]+)"\s*:', match.group(1)))
+    operators = {"set", "add", "sub", "toggle", "clear", "==", "!=", ">", "<", ">=", "<=", "in", "operator", "value"}
+    refs = set()
+
+    def scan(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key in operators:
+                    if isinstance(value, dict):
+                        refs.update(k for k in value if k not in operators)
+                    elif isinstance(value, list):
+                        refs.update(k for k in value if isinstance(k, str) and k not in operators)
+                elif isinstance(value, (dict, list)):
+                    scan(value)
+        elif isinstance(node, list):
+            for value in node:
+                scan(value)
+
+    for chapter in story.get("chapters", {}).values():
+        for cp in chapter.get("checkpoints", {}).values():
+            for key in ("requires", "effects", "on_enter"):
+                scan(cp.get(key, {}))
+            for choice in cp.get("choices", []):
+                for key in ("requires", "effects"):
+                    scan(choice.get(key, {}))
+    for flag in sorted(refs - defaults):
+        errors.append(f"story.json: flag {flag!r} is not registered in FlagsManager._default_flags")
 
 
 def check_locale_coverage(story):
     # en.csv is the only registered source: its `en` and `pt_BR` columns
     # generate both translations. pt_BR.csv was a byte-identical unused copy.
     path = ROOT / "locale" / "en.csv"
+    rows = {}
     try:
         with path.open(encoding="utf-8-sig", newline="") as handle:
             reader = csv.reader(handle)
             next(reader, None)
-            available = {row[0] for row in reader if row}
+            rows = {row[0]: row for row in reader if row}
     except OSError as exc:
         errors.append(f"locale/en.csv: cannot load: {exc}")
         return
@@ -140,8 +181,13 @@ def check_locale_coverage(story):
                 walk(value)
 
     walk(story)
+    available = set(rows)
     for text in sorted(strings - available):
         errors.append(f"locale/en.csv: missing key {text[:80]!r}")
+    for text in sorted(strings & available):
+        row = rows[text]
+        if len(row) < 3 or not row[1] or not row[2]:
+            errors.append(f"locale/en.csv: empty en/pt_BR cell for {text[:80]!r}")
 
 
 if __name__ == "__main__":

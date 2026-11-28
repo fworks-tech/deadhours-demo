@@ -13,12 +13,14 @@ signal checkpoint_scene_loaded(checkpoint_id: String)
 
 var _current_content: Node = null
 var _current_checkpoint_id: String = ""
+var _resuming_checkpoint: bool = false
 
 func _ready() -> void:
 	StoryManager.checkpoint_entered.connect(_on_checkpoint_entered)
 	
 	# If we have a checkpoint, load it
 	if not StoryManager.current_checkpoint_id.is_empty():
+		_resuming_checkpoint = true
 		_on_checkpoint_entered(StoryManager.current_checkpoint_id)
 	else:
 		# Use the declared entry point, whatever it is.
@@ -42,6 +44,11 @@ func _on_checkpoint_entered(checkpoint_id: String) -> void:
 	# them into ContentLayer or the scene runs twice.
 	if cp_type == "mission" and not scene_path.is_empty() and ResourceLoader.exists(scene_path):
 		_update_hud(checkpoint)
+		if _resuming_checkpoint:
+			# enter_checkpoint() loads the scene for a fresh entry; a resumed
+			# save goes straight here, so load it without replaying on_enter.
+			_resuming_checkpoint = false
+			SceneManager.change_scene(scene_path)
 		return
 	
 	# Clear previous content

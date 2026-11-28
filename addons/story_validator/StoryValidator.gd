@@ -103,13 +103,18 @@ static func validate_story() -> Dictionary:
 	if not declared.is_empty() and all_checkpoints.has(declared):
 		entry_points.append(declared)
 	else:
+		# Same rule as StoryManager.get_entry_checkpoint_id(): only the
+		# lowest-numbered chapter is considered as the fallback.
 		var chapter_keys := chapters.keys()
 		chapter_keys.sort_custom(func(a, b): return int(str(a)) < int(str(b)))
-		for chapter_key in chapter_keys:
-			var cps = chapters[chapter_key].get("checkpoints", {})
-			if cps is Dictionary and not cps.is_empty():
-				entry_points.append(str(cps.keys()[0]))
-				break
+		if not chapter_keys.is_empty():
+			var first_chapter = chapters[chapter_keys[0]]
+			if first_chapter is Dictionary:
+				var cps = first_chapter.get("checkpoints", {})
+				if cps is Dictionary and not cps.is_empty():
+					entry_points.append(str(cps.keys()[0]))
+	if entry_points.is_empty():
+		errors.append("No valid start_checkpoint and no checkpoint in the lowest-numbered chapter")
 	
 	stats["total_checkpoints"] = all_checkpoints.size()
 	
