@@ -26,6 +26,7 @@ func _ready() -> void:
 		"test_save_nested_checkpoint_validation",
 		"test_normal_mission_does_not_queue",
 		"test_restored_ending_fallback",
+		"test_ending_scene_completion_opens_results",
 		"test_typewriter_accumulator_reset",
 		"test_choice_requires_rechecked",
 		"test_rejected_choice_overlay",
@@ -303,6 +304,26 @@ func test_restored_ending_fallback() -> bool:
 	SceneManager._is_transitioning = false
 	return true
 
+func test_ending_scene_completion_opens_results() -> bool:
+	var player: Node = load("res://scripts/narrative/CutscenePlayer.gd").new()
+	StoryManager.current_checkpoint = {"type": "end", "end_type": "good"}
+	var saves := {"count": 0}
+	var on_saved := func(_slot): saves["count"] += 1
+	SaveManager.game_saved.connect(on_saved)
+	SceneManager._is_transitioning = true
+	SceneManager._pending_scene = ""
+	player._on_cutscene_complete()
+	check(SceneManager._pending_scene == "res://scenes/ui/GameOverScreen.tscn",
+		"authored ending completion opens the results screen")
+	check(saves["count"] == 0, "ending scene completion does not repeat the save")
+	if SaveManager.game_saved.is_connected(on_saved):
+		SaveManager.game_saved.disconnect(on_saved)
+	player.free()
+	StoryManager.current_checkpoint = {}
+	SceneManager._pending_scene = ""
+	SceneManager._is_transitioning = false
+	return true
+
 func test_typewriter_accumulator_reset() -> bool:
 	var dialogue: Node = load("res://scenes/narrative/DialogueSystem.tscn").instantiate()
 	add_child(dialogue)
@@ -371,8 +392,6 @@ func test_resumed_mission_queued() -> bool:
 	# instead of silently dropping; no signal connection is added.
 	check(SceneManager._pending_scene == "res://scenes/gameplay/TopDownMission.tscn",
 		"resumed mission path queued during a transition")
-	check(SceneManager._pending_scene == "res://scenes/gameplay/TopDownMission.tscn",
-		"queue holds the mission path until the transition ends")
 	scene.free()
 	StoryManager.current_checkpoint = {}
 	StoryManager.current_checkpoint_id = ""

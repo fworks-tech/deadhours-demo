@@ -277,6 +277,11 @@ func restore_ending(checkpoint: Dictionary) -> void:
 	# different playthrough. Only restore the presentation and transition.
 	_show_ending(checkpoint)
 
+func finish_ending_scene() -> void:
+	# Authored ending scenes play their own dialogue, then hand control to the
+	# results screen without repeating the unlock/save performed on first reach.
+	SceneManager.change_scene("res://scenes/ui/GameOverScreen.tscn")
+
 func _show_ending(checkpoint: Dictionary) -> void:
 	var end_type: String = checkpoint.get("end_type", "neutral")
 	# Data-driven ending details for GameOverScreen (falls back to the
