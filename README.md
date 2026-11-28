@@ -1,6 +1,6 @@
 # Dead Hours
 
-A narrative-driven top-down action game for mobile (Android + iOS), built in Godot 4.4. Inspired by *Until Dawn* for the branching story and *Hotline Miami* for the playable violence: fast, one-hit-kill missions seen from above, wrapped in painterly cutscenes, choices and seven endings.
+A narrative-driven top-down action game for mobile (Android + iOS), built in Godot 4.3. Inspired by *Until Dawn* for the branching story and *Hotline Miami* for the playable violence: fast, one-hit-kill missions seen from above, wrapped in painterly cutscenes, choices and seven endings.
 
 ## Premise
 
@@ -8,7 +8,7 @@ The zombie outbreak begins at 3:47 AM. You wake to screaming. You have minutes t
 
 ## Tech Stack
 
-- **Engine:** Godot 4.4 (GDScript, GL Compatibility renderer)
+- **Engine:** Godot 4.3 (GDScript, GL Compatibility renderer)
 - **Platform:** Android (APK + AAB) and iOS
 - **Architecture:** Data-driven narrative engine — all story content lives in a single `story.json` file
 - **Localization:** EN + pt-BR
@@ -29,7 +29,8 @@ dead-hours/
 │   ├── SaveManager.gd          #   Save/load (3 slots + auto-save)
 │   ├── AudioManager.gd         #   Music crossfade, SFX pool, voice lines
 │   ├── SceneManager.gd         #   Scene transitions with fade
-│   └── SettingsManager.gd      #   Audio volumes, language, haptics, accessibility
+│   ├── SettingsManager.gd      #   Audio volumes, language, haptics, accessibility
+│   └── BackgroundManager.gd    #   Painterly background selection per chapter
 │
 ├── scenes/                     # Godot scene files (.tscn)
 │   ├── core/                   #   GameScene, SplashScreen, CutsceneTemplate, ExplorationScene
@@ -118,7 +119,7 @@ SplashScreen → MainMenu → GameScene
 
 ### For Developers
 
-1. Open the `dead-hours/` folder in Godot 4.4.
+1. Open the `dead-hours/` folder in Godot 4.3.
 2. All autoloads are registered in `project.godot`.
 3. The main scene flow is: `SplashScreen → MainMenu → GameScene` (and `GameScene → TopDownMission` at mission checkpoints).
 4. The `GameScene` loads checkpoints from `StoryManager` and instantiates the appropriate scene type.
@@ -187,7 +188,7 @@ narrative art direction is preserved while the action layer runs in neon noir.
 ## Credits
 
 - **Narrative Engine & Game Design:** Fabio Ritzel Borges
-- **Built with:** Godot 4.4 + Base44 Superagent
+- **Built with:** Godot 4.3 + Base44 Superagent
 
 ## License
 

@@ -26,5 +26,6 @@ Requirements: Godot 4.x (`GODOT_BIN`), Android platform-tools (`adb` on
 | Date | Build | Device/Android | Cold start | RAM | Battery/30min | Issues |
 |---|---|---|---|---|---|---|
 
-Playtest coverage (M4-5): use the flags/save cheat to reach every ending —
-`tools/author_cli.py diagram` shows which nodes remain unvisited.
+Playtest coverage (M4-5): reach all seven endings on a device and record each run here.
+For the static graph check, use `StoryValidator.validate_story()` and
+`python tools/ci_checks.py`; there is no `tools/author_cli.py` in this repo.
