@@ -403,7 +403,7 @@ func test_topdown_painted_sprite_hides_figure() -> bool:
 	check(enemy.painted_sprite != null, "painted zombie sprite is created")
 	check(enemy.figure != null and not enemy.figure.visible,
 		"procedural figure is hidden after the painted sprite replaces it")
-	enemy.queue_free()
+	enemy.	free()
 	return true
 
 func test_enemy_cone_retains_clipped_geometry() -> bool:
@@ -415,7 +415,7 @@ func test_enemy_cone_retains_clipped_geometry() -> bool:
 	enemy._update_cone()
 	check(enemy._cone.polygon == clipped,
 		"non-sampled cone update retains the most recent clipped polygon")
-	enemy.queue_free()
+	enemy.	free()
 	return true
 
 func test_topdown_decal_caps() -> bool:
@@ -427,7 +427,7 @@ func test_topdown_decal_caps() -> bool:
 	mission._cap_decals()
 	check(mission.decals.get_child_count() <= TopDownMission.MAX_DECALS,
 		"mission decal cap removes children without deferring the count reduction")
-	mission.queue_free()
+	mission.	free()
 
 	var fx: Node = TopDownFX.new()
 	add_child(fx)
@@ -446,7 +446,7 @@ func test_topdown_decal_caps() -> bool:
 	fx.blood_pool(Vector2.ZERO)
 	var pool: Node2D = fx._decals.back()
 	check(pool.scale.x < 1.0, "blood pool starts small and grows by node scale")
-	fx.queue_free()
+	fx.	free()
 	return true
 
 func test_choice_requires_rechecked() -> bool:
