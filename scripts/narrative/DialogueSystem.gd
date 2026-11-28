@@ -137,6 +137,7 @@ func _show_line() -> void:
 	_text_label.text = text
 	_text_label.visible_characters = 0
 	_visible_characters = 0
+	_typewriter_accumulator = 0.0
 	_is_typing = true
 	_continue_indicator.visible = false
 	

@@ -206,9 +206,11 @@ func get_all_flags() -> Dictionary:
 func load_flags(data: Dictionary) -> void:
 	# Saves are plain JSON: numbers arrive as floats and old saves may omit new flags.
 	# Merge over defaults, ignore unknown keys, and keep endings earned in earlier runs.
-	var endings: Array = _flags.get("endings_seen", [])
+	var endings: Array = _flags.get("endings_seen", []).duplicate(true)
 	if data.has("endings_seen") and data["endings_seen"] is Array:
-		endings = data["endings_seen"].duplicate(true)
+		for ending in data["endings_seen"]:
+			if ending is String and ending not in endings:
+				endings.append(ending)
 	_flags = _default_flags.duplicate(true)
 	for flag_name in data:
 		if not _default_flags.has(flag_name) or flag_name == "endings_seen":

@@ -13,20 +13,30 @@ signal checkpoint_scene_loaded(checkpoint_id: String)
 
 var _current_content: Node = null
 var _current_checkpoint_id: String = ""
-var _resuming_checkpoint: bool = false
 
 func _ready() -> void:
 	StoryManager.checkpoint_entered.connect(_on_checkpoint_entered)
 	
-	# If we have a checkpoint, load it
+	# Restored checkpoints need a one-shot path: normal mission transitions are
+	# owned by StoryManager and must not request the same scene twice.
 	if not StoryManager.current_checkpoint_id.is_empty():
-		_resuming_checkpoint = true
-		_on_checkpoint_entered(StoryManager.current_checkpoint_id)
+		_restore_checkpoint(StoryManager.current_checkpoint_id)
 	else:
-		# Use the declared entry point, whatever it is.
 		StoryManager.enter_checkpoint(StoryManager.get_entry_checkpoint_id())
 	
 	scene_ready.emit()
+
+func _restore_checkpoint(checkpoint_id: String) -> void:
+	var checkpoint: Dictionary = StoryManager.current_checkpoint
+	var cp_type: String = checkpoint.get("type", "cutscene")
+	var scene_path: String = checkpoint.get("scene", "")
+	if cp_type == "mission" and not scene_path.is_empty() and ResourceLoader.exists(scene_path):
+		_update_hud(checkpoint)
+		SceneManager.change_scene(scene_path)
+	elif cp_type == "end":
+		StoryManager.restore_ending(checkpoint)
+	else:
+		_on_checkpoint_entered(checkpoint_id)
 
 func _on_checkpoint_entered(checkpoint_id: String) -> void:
 	_current_checkpoint_id = checkpoint_id
@@ -44,9 +54,6 @@ func _on_checkpoint_entered(checkpoint_id: String) -> void:
 	# them into ContentLayer or the scene runs twice.
 	if cp_type == "mission" and not scene_path.is_empty() and ResourceLoader.exists(scene_path):
 		_update_hud(checkpoint)
-		# SceneManager queues a scene change issued during a fade, so the
-		# mission loads as soon as the current transition completes.
-		_start_resumed_mission(scene_path)
 		return
 	
 	# Clear previous content
@@ -70,13 +77,6 @@ func _on_checkpoint_entered(checkpoint_id: String) -> void:
 	else:
 		# Scene file doesn't exist yet — run dialogue directly
 		_fallback_to_dialogue(checkpoint)
-
-func _start_resumed_mission(scene_path: String) -> void:
-	SceneManager.change_scene(scene_path)
-	# Only clear the resume flag when the scene change happens immediately;
-	# when a fade queues it, the flag stays set until the queued load runs.
-	if not SceneManager.is_transitioning():
-		_resuming_checkpoint = false
 
 func _fallback_to_dialogue(checkpoint: Dictionary) -> void:
 	# If no scene file exists, show dialogue + choices using built-in UI

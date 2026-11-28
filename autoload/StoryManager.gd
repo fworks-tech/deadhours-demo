@@ -55,15 +55,16 @@ signal story_loaded()
 signal chapter_changed(chapter: int)
 signal ending_reached(ending_type: String)
 
-var story_data: Dictionary = {}
+var _checkpoint_index: Dictionary = {}
+var story_data: Dictionary = {}:
+	set(value):
+		story_data = value
+		_build_checkpoint_index()
+
 var current_checkpoint_id: String = ""
 var current_checkpoint: Dictionary = {}
 var current_chapter: int = 1
 var story_path_history: Array[String] = []
-
-# Checkpoint id → data, built at load so lookups are O(1) instead of a
-# full chapters × checkpoints scan on every enter_checkpoint / save.
-var _checkpoint_index: Dictionary = {}
 
 const STORY_DATA_PATH := "res://assets/data/story.json"
 const GAME_SCENE_PATH := "res://scenes/core/GameScene.tscn"
@@ -91,7 +92,6 @@ func load_story_data() -> bool:
 		return false
 
 	story_data = json.data
-	_build_checkpoint_index()
 	story_loaded.emit()
 	return true
 
@@ -270,13 +270,21 @@ func handle_ending(checkpoint: Dictionary) -> void:
 	var end_type: String = checkpoint.get("end_type", "neutral")
 	FlagsManager.unlock_ending(current_checkpoint_id)
 	SaveManager.save_game(0)
-	
+	_show_ending(checkpoint)
+
+func restore_ending(checkpoint: Dictionary) -> void:
+	# A restored ending must not unlock/save again: slot 0 may belong to a
+	# different playthrough. Only restore the presentation and transition.
+	_show_ending(checkpoint)
+
+func _show_ending(checkpoint: Dictionary) -> void:
+	var end_type: String = checkpoint.get("end_type", "neutral")
 	# Data-driven ending details for GameOverScreen (falls back to the
 	# built-in good/bad/neutral text when the checkpoint has none).
 	last_ending_type = end_type
 	last_ending_title = checkpoint.get("ending_title", checkpoint.get("title", ""))
 	last_ending_narration = checkpoint.get("narration", checkpoint.get("text", ""))
-	
+
 	ending_reached.emit(end_type)
 	GameManager.change_state(GameManager.GameManagerState.EPILOGUE)
 	var scene_path: String = checkpoint.get("scene", "")
