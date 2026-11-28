@@ -1,6 +1,7 @@
 {
   "game_title": "Dead Hours",
   "version": "0.1",
+  "start_checkpoint": "ch1_start",
   "total_endings": 7,
   "chapters": {
     "1": {

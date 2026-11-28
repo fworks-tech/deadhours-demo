@@ -90,8 +90,11 @@ func load_story_data() -> bool:
 	return true
 
 func get_entry_checkpoint_id() -> String:
-	## First checkpoint of the lowest-numbered chapter. Used by
-	## GameManager.start_new_game() so new games work with any story data.
+	## Explicit start_checkpoint wins; otherwise the first checkpoint of the
+	## lowest-numbered chapter is used.
+	var declared: String = story_data.get("start_checkpoint", "")
+	if not declared.is_empty() and not find_checkpoint(declared).is_empty():
+		return declared
 	var chapters: Dictionary = story_data.get("chapters", {})
 	var keys := chapters.keys()
 	keys.sort_custom(func(a, b): return int(str(a)) < int(str(b)))
@@ -115,6 +118,8 @@ func enter_checkpoint(checkpoint_id: String) -> void:
 
 	current_checkpoint_id = checkpoint_id
 	current_checkpoint = checkpoint
+	# GameManager is what saves capture — keep it in sync with the engine.
+	GameManager.current_checkpoint = checkpoint_id
 	story_path_history.append(checkpoint_id)
 	if story_path_history.size() > SAVE_HISTORY_LIMIT:
 		story_path_history.pop_front()
@@ -197,22 +202,26 @@ func make_choice(choice_id: String) -> void:
 		push_error("Choice not found: " + choice_id)
 		return
 
+	# UI filters choices at display time; re-check here so stale or forged
+	# selections cannot apply effects they no longer qualify for.
+	if not can_show_choice(selected_choice):
+		push_warning("Choice is no longer available: " + choice_id)
+		return
+
 	# Apply choice effects
 	if selected_choice.has("effects"):
 		FlagsManager.process_flag_operations(selected_choice["effects"])
 
 	choice_made.emit(choice_id)
 
-	# Auto-save at decision point
-	SaveManager.auto_save()
-
-	# Transition to next checkpoint
+	# Transition to next checkpoint, then auto-save the point the player is in.
 	var next_id: String = selected_choice.get("next", "")
 	if next_id.is_empty():
 		push_warning("Choice has no 'next' checkpoint")
 		return
 
 	enter_checkpoint(next_id)
+	SaveManager.auto_save()
 
 func find_checkpoint(checkpoint_id: String) -> Dictionary:
 	var chapters: Dictionary = story_data.get("chapters", {})
@@ -264,6 +273,7 @@ func get_visited_endings() -> Array:
 
 func change_chapter(chapter: int) -> void:
 	current_chapter = chapter
+	GameManager.current_chapter = chapter
 	chapter_changed.emit(chapter)
 
 func get_save_data() -> Dictionary:
