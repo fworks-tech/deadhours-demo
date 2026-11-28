@@ -35,11 +35,14 @@ jobs:
 
       - name: Headless tests
         timeout-minutes: 5
-        run: godot --headless --path . --script res://tests/test_runner.gd > test.log 2> test.err
+        run: godot --headless --path . res://tests/TestRunner.tscn > test.log 2> test.err
 
-      - name: Test output
+      - name: Test output and error gate
         if: always()
-        run: cat test.log test.err || true
+        run: |
+          cat test.log test.err || true
+          if grep -nE "SCRIPT ERROR|^ERROR:" test.log test.err; then exit 1; fi
+          grep -q "Results: .* 0 failed" test.log
 
       - name: Pack smoke run
         run: |

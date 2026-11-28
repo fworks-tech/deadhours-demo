@@ -1,13 +1,12 @@
-# Headless test runner — no .tscn needed.
-# godot --headless --path . --script res://tests/test_runner.gd
-# Godot's exit code ignores script errors, so failures are counted here and
-# passed to quit() explicitly.
-extends SceneTree
+# Headless test runner, loaded through TestRunner.tscn so autoload globals
+# resolve. Godot's exit code ignores script errors, so failures are counted
+# here and passed to quit() explicitly.
+extends Node
 
 var passed := 0
 var failed := 0
 
-func _initialize() -> void:
+func _ready() -> void:
 	for test_name in [
 		"test_story_validator",
 		"test_declared_start",
@@ -21,7 +20,7 @@ func _initialize() -> void:
 			failed += 1
 			push_error("FAIL %s: did not finish (runtime error?)" % test_name)
 	print("Results: %d passed, %d failed" % [passed, failed])
-	quit(1 if failed > 0 else 0)
+	get_tree().quit(1 if failed > 0 else 0)
 
 func check(condition: bool, label: String) -> void:
 	if condition:
@@ -31,7 +30,7 @@ func check(condition: bool, label: String) -> void:
 		push_error("FAIL " + label)
 
 func test_story_validator() -> bool:
-	var script := load("res://addons/story_validator/StoryValidator.gd")
+	var script: GDScript = load("res://addons/story_validator/StoryValidator.gd")
 	var result: Dictionary = script.validate_story()
 	check((result.get("errors", []) as Array).is_empty(), "story validator reports no errors")
 	return true
@@ -39,6 +38,14 @@ func test_story_validator() -> bool:
 func test_declared_start() -> bool:
 	StoryManager.load_story_data()
 	check(StoryManager.get_entry_checkpoint_id() == "ch1_start", "declared start_checkpoint is used")
+	# Make the fallback differ from the declared start so the test fails if the
+	# declaration is ignored.
+	StoryManager.story_data = {"start_checkpoint": "ch1_start", "chapters": {"1": {"checkpoints": {
+		"wrong_start": {},
+		"ch1_start": {},
+	}}}}
+	check(StoryManager.get_entry_checkpoint_id() == "ch1_start", "declared start beats first checkpoint")
+	StoryManager.load_story_data()
 	return true
 
 func test_save_roundtrip_and_backup() -> bool:
@@ -80,7 +87,8 @@ func test_flags_merge_and_types() -> bool:
 		"met_elena": "yes",
 		"unknown_flag": 9,
 	})
-	check(FlagsManager.get_flag("trust_elena") == 4, "JSON float coerced to int flag")
+	check(FlagsManager.get_flag("trust_elena") == 4, "JSON float value restored")
+	check(typeof(FlagsManager.get_flag("trust_elena")) == TYPE_INT, "JSON float coerced to int flag")
 	check(FlagsManager.get_flag("has_key") == true, "bool flag loaded")
 	check(FlagsManager.get_flag("supplies") == 3, "missing flag keeps its default")
 	check(not FlagsManager.has_flag("unknown_flag"), "unknown flag ignored")

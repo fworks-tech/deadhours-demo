@@ -122,10 +122,10 @@ escrito em `start_new_game()` e `load_game()` (achado 4).
     - **Correção:** docs passam a apontar `StoryValidator.validate_story()` e `python tools/ci_checks.py`. **Corrigido nesta PR.**
 
 15. **Texto de história dentro de código** (`scripts/ui/GameOverScreen.gd:16-35,85`)
-    - **O que é:** `ENDING_DETAILS` repete títulos e narrações dos sete finais; `share_text` diz `BranchingPaths`.
+    - **O que é:** `ENDING_DETAILS` repete títulos e narrações dos sete finais. O `share_text` com marca antiga foi corrigido nesta PR; a tabela de narrações permanece.
     - **Problema:** viola a regra "story vai no JSON"; se `story.json` mudar, o fallback mostra texto velho.
     - **Correção:** mover os detalhes para os checkpoints de fim e apagar o dicionário, mantendo só fallback mínimo.
-    - **Se ignorar:** duas fontes de verdade para o mesmo final.
+    - **Se ignorar:** duas fontes de verdade para o mesmo final. Em aberto.
 
 16. Prova de save versionado ausente (`tests/` não existia)
     - **O que é:** não havia teste que lesse um save v1 e verificasse a migração.

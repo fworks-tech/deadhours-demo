@@ -46,7 +46,7 @@ One branch, one PR, five small slices:
 
 - **Python gates** (no engine needed): preset uniqueness, filters, secrets, story graph,
   end count, explicit start checkpoint.
-- **Unit/integration (Godot headless, `tests/test_runner.gd`)**: save round-trip and
+- **Unit/integration (Godot headless, `tests/TestRunner.tscn` → `tests/test_runner.gd`)**: save round-trip and
   backup fallback, slot bounds, flag merge/type coercion, choice re-validation,
   checkpoint/state sync, and the existing `StoryValidator.validate_story()` result.
 - **Build smoke (CI)**: `--export-pack` then `--main-pack --quit-after 300`, with a log
