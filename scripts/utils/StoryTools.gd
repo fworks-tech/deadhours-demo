@@ -153,21 +153,17 @@ static func count_paths_to_ending(ending_id: String, start_id: String = "ch1_sta
 	if not all_cps.has(start_id) or not all_cps.has(ending_id):
 		return 0
 	
-	var memo: Dictionary = {}
 	var visited_in_path: Dictionary = {}
 	
-	return _count_paths_dfs(start_id, ending_id, all_cps, memo, visited_in_path)
+	return _count_paths_dfs(start_id, ending_id, all_cps, visited_in_path)
 
-static func _count_paths_dfs(curr_id: String, target_id: String, all_cps: Dictionary, memo: Dictionary, visited: Dictionary) -> int:
+static func _count_paths_dfs(curr_id: String, target_id: String, all_cps: Dictionary, visited: Dictionary) -> int:
 	if curr_id == target_id:
 		return 1
 	
 	if visited.has(curr_id):
 		# Prevent infinite loop in non-DAG graphs
 		return 0
-	
-	if memo.has(curr_id):
-		return memo[curr_id]
 	
 	visited[curr_id] = true
 	var total_paths := 0
@@ -177,7 +173,7 @@ static func _count_paths_dfs(curr_id: String, target_id: String, all_cps: Dictio
 	if cp.has("next"):
 		var next_id: String = str(cp.get("next", ""))
 		if not next_id.is_empty() and all_cps.has(next_id):
-			total_paths += _count_paths_dfs(next_id, target_id, all_cps, memo, visited)
+			total_paths += _count_paths_dfs(next_id, target_id, all_cps, visited)
 	
 	# Choice links
 	if cp.has("choices") and cp["choices"] is Array:
@@ -185,10 +181,9 @@ static func _count_paths_dfs(curr_id: String, target_id: String, all_cps: Dictio
 			if choice is Dictionary:
 				var c_next: String = str(choice.get("next", ""))
 				if not c_next.is_empty() and all_cps.has(c_next):
-					total_paths += _count_paths_dfs(c_next, target_id, all_cps, memo, visited)
+					total_paths += _count_paths_dfs(c_next, target_id, all_cps, visited)
 	
 	visited.erase(curr_id)
-	memo[curr_id] = total_paths
 	return total_paths
 
 ## Exports the story graph layout as a Dictionary for visualization or graph exporters.

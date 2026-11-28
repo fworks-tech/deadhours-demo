@@ -79,11 +79,6 @@ func _on_choices_hidden() -> void:
 	visible = false
 
 func _on_choice_pressed(choice_id: String) -> void:
-	# Button press animation
-	var button: Button = null
-	var non_empty := _choice_buttons.filter(func(b): return b.text != "")
-	if non_empty.size() > 0:
-		button = non_empty.front()
 	ChoiceManager.select_choice(choice_id)
 	choice_selected.emit(choice_id)
 	
