@@ -33,6 +33,7 @@ var _current_index: int = 0
 var _is_typing: bool = false
 var _current_text: String = ""
 var _visible_characters: int = 0
+var _typewriter_accumulator: float = 0.0
 var _typewriter_speed: float = 30.0
 var _portrait_map: Dictionary = {}       # speaker -> { emotion -> texture path }
 var _speaker_colors: Dictionary = {}     # speaker -> Color (for special speakers)
@@ -85,7 +86,8 @@ func _load_portrait_config() -> void:
 
 func _process(delta: float) -> void:
 	if _is_typing:
-		_visible_characters += int(_typewriter_speed * delta)
+		_typewriter_accumulator += _typewriter_speed * delta
+		_visible_characters = int(_typewriter_accumulator)
 		_text_label.visible_characters = _visible_characters
 		if _visible_characters >= _current_text.length():
 			_is_typing = false
@@ -135,6 +137,7 @@ func _show_line() -> void:
 	_text_label.text = text
 	_text_label.visible_characters = 0
 	_visible_characters = 0
+	_typewriter_accumulator = 0.0
 	_is_typing = true
 	_continue_indicator.visible = false
 	

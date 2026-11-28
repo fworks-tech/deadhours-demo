@@ -112,6 +112,22 @@ func _initialize_defaults() -> void:
 		
 		# Endings unlocked (persist across playthroughs)
 		"endings_seen": [],
+
+		# Top-down mission results (registered so they survive save/load).
+		# Keys are written by TopDownMission on completion: <mission_id>_complete,
+		# <mission_id>_kills, <mission_id>_alerted, <mission_id>_time.
+		"ch1_fireescape_complete": false,
+		"ch1_fireescape_kills": 0,
+		"ch1_fireescape_alerted": false,
+		"ch1_fireescape_time": 0.0,
+		"ch1_stairwell_complete": false,
+		"ch1_stairwell_kills": 0,
+		"ch1_stairwell_alerted": false,
+		"ch1_stairwell_time": 0.0,
+		"ch2_sneak_complete": false,
+		"ch2_sneak_kills": 0,
+		"ch2_sneak_alerted": false,
+		"ch2_sneak_time": 0.0,
 	}
 	reset_all_flags()
 
@@ -190,9 +206,11 @@ func get_all_flags() -> Dictionary:
 func load_flags(data: Dictionary) -> void:
 	# Saves are plain JSON: numbers arrive as floats and old saves may omit new flags.
 	# Merge over defaults, ignore unknown keys, and keep endings earned in earlier runs.
-	var endings: Array = _flags.get("endings_seen", [])
+	var endings: Array = _flags.get("endings_seen", []).duplicate(true)
 	if data.has("endings_seen") and data["endings_seen"] is Array:
-		endings = data["endings_seen"].duplicate(true)
+		for ending in data["endings_seen"]:
+			if ending is String and ending not in endings:
+				endings.append(ending)
 	_flags = _default_flags.duplicate(true)
 	for flag_name in data:
 		if not _default_flags.has(flag_name) or flag_name == "endings_seen":

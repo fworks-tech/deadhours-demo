@@ -10,6 +10,7 @@ var _current_scene_path: String = ""
 var _transition_layer: CanvasLayer = null
 var _fade_rect: ColorRect = null
 var _is_transitioning: bool = false
+var _pending_scene: String = ""
 
 const FADE_DURATION := 0.5
 
@@ -30,6 +31,9 @@ func _create_transition_layer() -> void:
 
 func change_scene(scene_path: String, fade: bool = true) -> void:
 	if _is_transitioning:
+		# Queue the scene change so a transition already in progress
+		# doesn't silently drop a caller's request.
+		_pending_scene = scene_path
 		return
 
 	scene_change_started.emit(scene_path)
@@ -48,6 +52,10 @@ func change_scene(scene_path: String, fade: bool = true) -> void:
 			_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_is_transitioning = false
 			scene_change_completed.emit(scene_path)
+			if not _pending_scene.is_empty():
+				var pending := _pending_scene
+				_pending_scene = ""
+				change_scene(pending)
 		)
 	else:
 		_perform_scene_change(scene_path)

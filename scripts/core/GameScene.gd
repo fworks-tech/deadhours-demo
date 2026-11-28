@@ -13,20 +13,37 @@ signal checkpoint_scene_loaded(checkpoint_id: String)
 
 var _current_content: Node = null
 var _current_checkpoint_id: String = ""
-var _resuming_checkpoint: bool = false
+var _restored_ending_dialogue: bool = false
 
 func _ready() -> void:
 	StoryManager.checkpoint_entered.connect(_on_checkpoint_entered)
 	
-	# If we have a checkpoint, load it
+	# Restored checkpoints need a one-shot path: normal mission transitions are
+	# owned by StoryManager and must not request the same scene twice.
 	if not StoryManager.current_checkpoint_id.is_empty():
-		_resuming_checkpoint = true
-		_on_checkpoint_entered(StoryManager.current_checkpoint_id)
+		_restore_checkpoint(StoryManager.current_checkpoint_id)
 	else:
-		# Use the declared entry point, whatever it is.
 		StoryManager.enter_checkpoint(StoryManager.get_entry_checkpoint_id())
 	
 	scene_ready.emit()
+
+func _restore_checkpoint(checkpoint_id: String) -> void:
+	var checkpoint: Dictionary = StoryManager.current_checkpoint
+	var cp_type: String = checkpoint.get("type", "cutscene")
+	var scene_path: String = checkpoint.get("scene", "")
+	if cp_type == "mission" and not scene_path.is_empty() and ResourceLoader.exists(scene_path):
+		_update_hud(checkpoint)
+		SceneManager.change_scene(scene_path)
+	elif cp_type == "end":
+		if not scene_path.is_empty() and ResourceLoader.exists(scene_path):
+			StoryManager.restore_ending(checkpoint)
+		else:
+			# Missing ending scenes use the built-in dialogue fallback. Finish
+			# only after that dialogue, without repeating the ending save.
+			_restored_ending_dialogue = true
+			_on_checkpoint_entered(checkpoint_id)
+	else:
+		_on_checkpoint_entered(checkpoint_id)
 
 func _on_checkpoint_entered(checkpoint_id: String) -> void:
 	_current_checkpoint_id = checkpoint_id
@@ -44,16 +61,6 @@ func _on_checkpoint_entered(checkpoint_id: String) -> void:
 	# them into ContentLayer or the scene runs twice.
 	if cp_type == "mission" and not scene_path.is_empty() and ResourceLoader.exists(scene_path):
 		_update_hud(checkpoint)
-		if _resuming_checkpoint:
-			# Continue fades into GameScene, so SceneManager still considers
-			# itself transitioning and would drop a second change_scene().
-			# Queue the mission until that fade completes; on_enter is not
-			# replayed for a saved checkpoint.
-			if SceneManager.is_transitioning():
-				SceneManager.scene_change_completed.connect(
-					func(_target: String): _start_resumed_mission(scene_path), CONNECT_ONE_SHOT)
-			else:
-				_start_resumed_mission(scene_path)
 		return
 	
 	# Clear previous content
@@ -78,10 +85,6 @@ func _on_checkpoint_entered(checkpoint_id: String) -> void:
 		# Scene file doesn't exist yet — run dialogue directly
 		_fallback_to_dialogue(checkpoint)
 
-func _start_resumed_mission(scene_path: String) -> void:
-	SceneManager.change_scene(scene_path)
-	_resuming_checkpoint = false
-
 func _fallback_to_dialogue(checkpoint: Dictionary) -> void:
 	# If no scene file exists, show dialogue + choices using built-in UI
 	# This lets the game run even before all scene files are created
@@ -101,14 +104,20 @@ func _fallback_to_dialogue(checkpoint: Dictionary) -> void:
 		_on_dialogue_complete(checkpoint)
 
 func _on_dialogue_complete(checkpoint: Dictionary) -> void:
+	if _restored_ending_dialogue:
+		_restored_ending_dialogue = false
+		StoryManager.restore_ending(checkpoint)
+		return
+
 	var cp_type: String = checkpoint.get("type", "cutscene")
 	
 	match cp_type:
 		"choice":
 			StoryManager.present_choices(checkpoint)
 		"end":
-			StoryManager.handle_ending(checkpoint)
+			StoryManager.finish_ending_scene()
 		"cutscene", _:
+			# Linear cutscenes advance only after their fallback dialogue.
 			if checkpoint.has("next"):
 				StoryManager.advance_to_next_checkpoint()
 
@@ -129,12 +138,7 @@ func _connect_content_signals(content: Node) -> void:
 
 func _update_hud(checkpoint: Dictionary) -> void:
 	var chapter: int = checkpoint.get("chapter", StoryManager.current_chapter)
-	var title: String = ""
-	
-	# Get chapter title
 	var chapter_data: Dictionary = StoryManager.story_data.get("chapters", {}).get(str(chapter), {})
-	if chapter_data.has("title"):
-		title = chapter_data["title"]
 	
 	if _hud:
 		_hud.update_hud_display()

@@ -95,6 +95,7 @@ func load_game(slot: int) -> bool:
 		GameManager.current_chapter = int(data.get("chapter", 1))
 		GameManager.current_checkpoint = String(data.get("checkpoint", ""))
 		StoryManager.load_from_save(data["story"])
+		GameManager.current_checkpoint = StoryManager.current_checkpoint_id
 		FlagsManager.load_flags(data["flags"])
 		game_loaded_slot.emit(slot)
 		return true
@@ -188,9 +189,11 @@ func _validate_save(data: Dictionary) -> bool:
 			return false
 		if field == "chapter" and int(number) < 1:
 			return false
-	var cp_id := String(data.get("checkpoint", ""))
-	if not cp_id.is_empty() and StoryManager.find_checkpoint(cp_id).is_empty():
+	var restored_id := String(story.get("current_checkpoint_id", ""))
+	if not restored_id.is_empty() and StoryManager.find_checkpoint(restored_id).is_empty():
 		return false
+	# The top-level checkpoint is legacy metadata. Keep its type check, but
+	# repair it from the authoritative story id after a successful load.
 	return true
 
 func has_save(slot: int) -> bool:

@@ -20,7 +20,15 @@ func _ready() -> void:
 		"test_numeric_field_types",
 		"test_omitted_numeric_defaults",
 		"test_flags_merge_and_types",
+		"test_endings_merge",
 		"test_checkpoint_sync",
+		"test_checkpoint_index_rebuild",
+		"test_save_nested_checkpoint_validation",
+		"test_normal_mission_does_not_queue",
+		"test_restored_ending_fallback",
+		"test_normal_ending_waits_for_fallback_dialogue",
+		"test_ending_scene_completion_opens_results",
+		"test_typewriter_accumulator_reset",
 		"test_choice_requires_rechecked",
 		"test_rejected_choice_overlay",
 		"test_resumed_mission_queued",
@@ -37,6 +45,10 @@ func check(condition: bool, label: String) -> void:
 	else:
 		failed += 1
 		push_error("FAIL " + label)
+
+func _story_dialogue_fixture() -> Dictionary:
+	var lines: Array = StoryManager.find_checkpoint("ch1_start").get("dialogue", [])
+	return lines[0].duplicate(true) if not lines.is_empty() else {}
 
 func test_story_validator() -> bool:
 	var script: GDScript = load("res://addons/story_validator/StoryValidator.gd")
@@ -211,6 +223,20 @@ func test_flags_merge_and_types() -> bool:
 	check(FlagsManager.get_flag("met_elena") == false, "wrong type ignored")
 	return true
 
+func test_endings_merge() -> bool:
+	FlagsManager._flags["endings_seen"] = []
+	FlagsManager.unlock_ending("ending_hero")
+	FlagsManager.load_flags({"endings_seen": ["ending_survivor", "ending_hero"]})
+	var endings: Array = FlagsManager.get_unlocked_endings()
+	check(endings.size() == 2, "saved endings merge without duplicates")
+	check("ending_hero" in endings and "ending_survivor" in endings,
+		"current and saved endings are both preserved")
+	FlagsManager._flags["endings_seen"] = []
+	FlagsManager.load_flags({"endings_seen": ["ending_cure"]})
+	check(FlagsManager.get_unlocked_endings() == ["ending_cure"],
+		"saved endings load into an empty collection")
+	return true
+
 func test_checkpoint_sync() -> bool:
 	StoryManager.story_data = {"chapters": {"1": {"checkpoints": {
 		"probe_a": {"id": "probe_a", "chapter": 1, "type": "cutscene"},
@@ -220,6 +246,152 @@ func test_checkpoint_sync() -> bool:
 	check(GameManager.current_checkpoint == "probe_a", "GameManager checkpoint follows StoryManager")
 	check(GameManager.current_chapter == 1, "GameManager chapter follows StoryManager")
 	StoryManager.load_story_data()
+	return true
+
+func test_checkpoint_index_rebuild() -> bool:
+	StoryManager.story_data = {"chapters": {"1": {"checkpoints": {
+		"old_probe": {"id": "old_probe"},
+	}}}}
+	check(not StoryManager.find_checkpoint("old_probe").is_empty(), "first dataset is indexed")
+	StoryManager.story_data = {"chapters": {"1": {"checkpoints": {
+		"new_probe": {"id": "new_probe"},
+	}}}}
+	check(StoryManager.find_checkpoint("old_probe").is_empty(), "replaced dataset drops stale index entries")
+	check(not StoryManager.find_checkpoint("new_probe").is_empty(), "replaced dataset indexes new entries")
+	StoryManager.load_story_data()
+	return true
+
+func test_save_nested_checkpoint_validation() -> bool:
+	var bad := {
+		"version": 2, "checkpoint": "ch1_start",
+		"story": {"current_checkpoint_id": "missing_checkpoint", "current_chapter": 1},
+		"flags": {},
+	}
+	check(not SaveManager._validate_save(bad), "unresolved restored checkpoint is rejected")
+	var legacy := {
+		"version": 2, "checkpoint": "stale_metadata",
+		"story": {"current_checkpoint_id": "ch1_start", "current_chapter": 1},
+		"flags": {},
+	}
+	check(SaveManager._validate_save(legacy), "valid nested checkpoint survives stale outer metadata")
+	return true
+
+func test_normal_mission_does_not_queue() -> bool:
+	var scene: Node = load("res://scenes/core/GameScene.tscn").instantiate()
+	StoryManager.current_checkpoint = {"type": "mission", "scene": "res://scenes/gameplay/TopDownMission.tscn"}
+	SceneManager._is_transitioning = true
+	SceneManager._pending_scene = ""
+	scene._on_checkpoint_entered("probe_mission")
+	check(SceneManager._pending_scene.is_empty(), "normal mission entry leaves scene transition to StoryManager")
+	scene.free()
+	StoryManager.current_checkpoint = {}
+	SceneManager._pending_scene = ""
+	SceneManager._is_transitioning = false
+	return true
+
+func test_restored_ending_fallback() -> bool:
+	var scene: Node = load("res://scenes/core/GameScene.tscn").instantiate()
+	var content_layer := Node2D.new()
+	add_child(content_layer)
+	scene._content_layer = content_layer
+	StoryManager.current_checkpoint = {
+		"type": "end", "end_type": "good", "scene": "res://scenes/missing.tscn",
+		"dialogue": [_story_dialogue_fixture()],
+	}
+	var saves := {"count": 0}
+	var on_saved := func(_slot): saves["count"] += 1
+	SaveManager.game_saved.connect(on_saved)
+	SceneManager._is_transitioning = true
+	SceneManager._pending_scene = ""
+	scene._restore_checkpoint("probe_ending")
+	check(scene._restored_ending_dialogue, "restored ending waits for fallback dialogue")
+	check(SceneManager._pending_scene.is_empty(), "restored ending does not skip ahead to results")
+	var dialogue: Node = scene._current_content
+	check(dialogue != null and dialogue.is_active(), "fallback dialogue instance is active")
+	dialogue.advance()
+	dialogue.advance()
+	check(SceneManager._pending_scene == "res://scenes/ui/GameOverScreen.tscn",
+		"restored ending opens GameOverScreen after fallback dialogue")
+	check(StoryManager.last_ending_type == "good", "restored ending metadata reaches the results screen")
+	check(saves["count"] == 0, "restored ending does not overwrite slot 0")
+	if SaveManager.game_saved.is_connected(on_saved):
+		SaveManager.game_saved.disconnect(on_saved)
+	scene.free()
+	content_layer.queue_free()
+	StoryManager.current_checkpoint = {}
+	SceneManager._pending_scene = ""
+	SceneManager._is_transitioning = false
+	return true
+
+func test_normal_ending_waits_for_fallback_dialogue() -> bool:
+	var scene: Node = load("res://scenes/core/GameScene.tscn").instantiate()
+	var content_layer := Node2D.new()
+	add_child(content_layer)
+	scene._content_layer = content_layer
+	var checkpoint := {
+		"id": "probe_ending", "chapter": 1, "type": "end", "end_type": "good",
+		"scene": "res://scenes/missing.tscn", "dialogue": [_story_dialogue_fixture()],
+	}
+	StoryManager.story_data = {"chapters": {"1": {"checkpoints": {"probe_ending": checkpoint}}}}
+	SceneManager._current_scene_path = StoryManager.GAME_SCENE_PATH
+	SceneManager._is_transitioning = true
+	SceneManager._pending_scene = ""
+	var saves := {"count": 0}
+	var on_saved := func(_slot): saves["count"] += 1
+	SaveManager.game_saved.connect(on_saved)
+	StoryManager.checkpoint_entered.connect(scene._on_checkpoint_entered)
+	StoryManager.enter_checkpoint("probe_ending")
+	check(SceneManager._pending_scene.is_empty(), "normal fallback ending waits for dialogue")
+	check(saves["count"] == 1, "normal ending is unlocked and saved once")
+	var dialogue: Node = scene._current_content
+	check(dialogue != null and dialogue.is_active(), "normal fallback ending dialogue is active")
+	dialogue.advance()
+	dialogue.advance()
+	check(SceneManager._pending_scene == "res://scenes/ui/GameOverScreen.tscn",
+		"normal fallback ending opens results after dialogue")
+	StoryManager.checkpoint_entered.disconnect(scene._on_checkpoint_entered)
+	if SaveManager.game_saved.is_connected(on_saved):
+		SaveManager.game_saved.disconnect(on_saved)
+	scene.free()
+	content_layer.free()
+	StoryManager.load_story_data()
+	SaveManager.delete_save(0)
+	FlagsManager.reset_all_flags()
+	SceneManager._pending_scene = ""
+	SceneManager._is_transitioning = false
+	SceneManager._current_scene_path = ""
+	return true
+
+func test_ending_scene_completion_opens_results() -> bool:
+	var player: Node = load("res://scripts/narrative/CutscenePlayer.gd").new()
+	StoryManager.current_checkpoint = {"type": "end", "end_type": "good"}
+	var saves := {"count": 0}
+	var on_saved := func(_slot): saves["count"] += 1
+	SaveManager.game_saved.connect(on_saved)
+	SceneManager._is_transitioning = true
+	SceneManager._pending_scene = ""
+	player._on_cutscene_complete()
+	check(SceneManager._pending_scene == "res://scenes/ui/GameOverScreen.tscn",
+		"authored ending completion opens the results screen")
+	check(saves["count"] == 0, "ending scene completion does not repeat the save")
+	if SaveManager.game_saved.is_connected(on_saved):
+		SaveManager.game_saved.disconnect(on_saved)
+	player.free()
+	StoryManager.current_checkpoint = {}
+	SceneManager._pending_scene = ""
+	SceneManager._is_transitioning = false
+	return true
+
+func test_typewriter_accumulator_reset() -> bool:
+	var dialogue: Node = load("res://scenes/narrative/DialogueSystem.tscn").instantiate()
+	add_child(dialogue)
+	dialogue._dialogue_queue = [_story_dialogue_fixture()]
+	dialogue._current_index = 0
+	dialogue._typewriter_accumulator = 30.0
+	dialogue._show_line()
+	check(dialogue._typewriter_accumulator == 0.0, "each dialogue line resets the typewriter accumulator")
+	check(dialogue._visible_characters == 0, "each dialogue line starts with no visible characters")
+	dialogue.queue_free()
 	return true
 
 func test_choice_requires_rechecked() -> bool:
@@ -272,19 +444,15 @@ func test_rejected_choice_overlay() -> bool:
 func test_resumed_mission_queued() -> bool:
 	var scene: Node = load("res://scenes/core/GameScene.tscn").instantiate()
 	StoryManager.current_checkpoint = {"type": "mission", "scene": "res://scenes/gameplay/TopDownMission.tscn"}
-	var before := SceneManager.scene_change_completed.get_connections().size()
 	SceneManager._is_transitioning = true
-	scene._resuming_checkpoint = true
-	scene._on_checkpoint_entered("probe_mission")
-	var connections := SceneManager.scene_change_completed.get_connections()
-	check(connections.size() == before + 1, "resumed mission queued during a transition")
-	check(connections[-1]["callable"].get_argument_count() == 1,
-		"queued callback accepts the signal's single target argument")
-	check(scene._resuming_checkpoint, "resume flag survives until the mission starts")
-	for conn in connections.slice(before):
-		SceneManager.scene_change_completed.disconnect(conn["callable"])
-	SceneManager._is_transitioning = false
+	scene._restore_checkpoint("probe_mission")
+	# While a fade is in progress, change_scene queues into _pending_scene
+	# instead of silently dropping; no signal connection is added.
+	check(SceneManager._pending_scene == "res://scenes/gameplay/TopDownMission.tscn",
+		"resumed mission path queued during a transition")
 	scene.free()
 	StoryManager.current_checkpoint = {}
 	StoryManager.current_checkpoint_id = ""
+	SceneManager._pending_scene = ""
+	SceneManager._is_transitioning = false
 	return true

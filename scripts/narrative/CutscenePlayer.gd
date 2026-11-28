@@ -189,6 +189,8 @@ func _on_cutscene_complete() -> void:
 			# Re-enter the choice checkpoint so StoryManager presents
 			# the choices through ChoiceManager -> ChoiceUI.
 			StoryManager.present_choices(StoryManager.current_checkpoint)
+		elif cp_type == "end":
+			StoryManager.finish_ending_scene()
 		elif StoryManager.current_checkpoint.has("next"):
 			StoryManager.advance_to_next_checkpoint()
 		else:
