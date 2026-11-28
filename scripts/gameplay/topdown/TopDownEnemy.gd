@@ -40,6 +40,7 @@ var _lunge_dir: Vector2 = Vector2.ZERO
 var figure: TopDownFigure = null
 
 var painted_sprite: Node2D = null
+var _look: Dictionary = {}
 
 func _ready() -> void:
 	_setup_painted_sprite()
@@ -60,15 +61,17 @@ func _ready() -> void:
 	_cone.polygon = PackedVector2Array([Vector2.ZERO])
 	add_child(_cone)
 
-	var look := TopDownFigure.look_for("zombie", zombie_type)
+	_look = TopDownFigure.look_for("zombie", zombie_type)
 	figure = TopDownFigure.new()
 	figure.name = "Figure"
-	figure.setup(look)
-	figure.hunch = float(look.get("hunch", 0.85))
+	figure.setup(_look)
+	figure.hunch = float(_look.get("hunch", 0.85))
 	figure.weapon = weapon_id
 	# infected read bigger/smaller by archetype without changing hitboxes much
-	figure.scale = Vector2.ONE * clampf(float(look.get("build", 1.0)), 0.85, 1.35)
+	figure.scale = Vector2.ONE * clampf(float(_look.get("build", 1.0)), 0.85, 1.35)
 	add_child(figure)
+	if painted_sprite != null:
+		figure.visible = false
 
 	idle_phase = randf() * TAU
 	_update_cone()
@@ -126,12 +129,12 @@ func _sync_figure(_delta: float) -> void:
 		figure.rotation = facing.angle() + PI * 0.5
 		figure.view_dir = facing
 	figure.walk = clampf(velocity.length() / maxf(chase_speed, 1.0), 0.0, 1.0)
-	figure.hunch = clampf(float(TopDownFigure.look_for("zombie", zombie_type).get("hunch", 0.85)), 0.0, 1.0)
+	figure.hunch = clampf(float(_look.get("hunch", 0.85)), 0.0, 1.0)
 	figure.swing = 1.0 if (_lunge_left > 0.0 or state == State.ATTACK) else 0.0
 	if state == State.CHASE or state == State.ATTACK:
 		figure.look["eye"] = "#ff5c5c"
 	else:
-		figure.look["eye"] = str(TopDownFigure.look_for("zombie", zombie_type).get("eye", "#c8ff7a"))
+		figure.look["eye"] = str(_look.get("eye", "#c8ff7a"))
 
 func _become_alert() -> void:
 	state = State.CHASE
@@ -274,24 +277,27 @@ func _update_cone() -> void:
 		reach = min(view_range, 520.0)
 		_update_cone_color()
 	_cone_tick += 1
-	var clip := (_cone_tick % 3) == 0
+	var clip := (_cone_tick % 6) == 0
+	var cone_rotation := facing.angle() + PI * 0.5
+	_cone.rotation = cone_rotation
 	var space := get_world_2d().direct_space_state if clip else null
 	var pts := PackedVector2Array()
 	pts.append(Vector2.ZERO)
-	var steps := 16
+	var steps := 10
 	for i in range(steps + 1):
 		var a: float = -half + (2.0 * half) * (float(i) / float(steps))
 		var p: Vector2 = Vector2(0, -reach).rotated(a)
 		if space:
+			var world_p := p.rotated(cone_rotation)
 			var q := PhysicsRayQueryParameters2D.create(
-				global_position, global_position + p, (1 << 0) | (1 << 3))
+				global_position, global_position + world_p, (1 << 0) | (1 << 3))
 			q.exclude = [get_rid()]
 			var hit := space.intersect_ray(q)
 			if not hit.is_empty():
-				p = hit["position"] - global_position
+				p = (hit["position"] - global_position).rotated(-cone_rotation)
 		pts.append(p)
-	_cone.polygon = pts
-	_cone.rotation = facing.angle() + PI * 0.5
+	if clip or _cone.polygon.size() <= 1:
+		_cone.polygon = pts
 
 func _update_cone_color() -> void:
 	if _cone == null:

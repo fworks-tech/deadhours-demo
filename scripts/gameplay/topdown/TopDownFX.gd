@@ -15,6 +15,16 @@ const SMOKE := Color("#2a2d31")
 const EMBER := Color("#ff8b3d")
 
 var mission: Node = null
+var _decals: Array[Node] = []
+
+func _add_decal(node: Node) -> void:
+	add_child(node)
+	_decals.append(node)
+	while _decals.size() > TopDownMission.MAX_DECALS:
+		var oldest: Node = _decals.pop_front()
+		if is_instance_valid(oldest):
+			remove_child(oldest)
+			oldest.queue_free()
 
 const SFX_DIR := "res://assets/audio/sfx/%s.wav"
 static var _sfx_cache: Dictionary = {}
@@ -154,7 +164,7 @@ func impact(pos: Vector2, normal: Vector2, kind: String = "wall") -> void:
 	hole.position = pos
 	hole.radius = randf_range(3.0, 5.5)
 	hole.ink = Color(0.03, 0.03, 0.035, 0.75)
-	add_child(hole)
+	_add_decal(hole)
 
 func glass_break(pos: Vector2, normal: Vector2) -> void:
 	_particles(pos, {
@@ -167,7 +177,7 @@ func glass_break(pos: Vector2, normal: Vector2) -> void:
 	crack.position = pos
 	crack.radius = 14.0
 	crack.ink = Color(0.75, 0.9, 0.95, 0.10)
-	add_child(crack)
+	_add_decal(crack)
 
 # ------------------------------------------------------------------ blood
 
@@ -190,16 +200,17 @@ func blood_pool(pos: Vector2, radius: float = 26.0) -> void:
 	var pool := Pool.new()
 	pool.position = pos
 	pool.radius = radius
-	add_child(pool)
+	pool.scale = Vector2.ONE * 0.25
+	_add_decal(pool)
 	var tween := create_tween()
-	tween.tween_property(pool, "grow", 1.0, 0.8).from(0.25)
+	tween.tween_property(pool, "scale", Vector2.ONE, 0.8)
 
 func blood_smear(from: Vector2, to: Vector2, width: float = 22.0) -> void:
 	var smear := Smear.new()
 	smear.a = from
 	smear.b = to
 	smear.width = width
-	add_child(smear)
+	_add_decal(smear)
 
 # ------------------------------------------------------------------ death
 
@@ -249,7 +260,7 @@ func explosion(pos: Vector2, radius: float = 160.0) -> void:
 	scorch.position = pos
 	scorch.radius = radius * 0.62
 	scorch.ink = Color(0.02, 0.02, 0.025, 0.65)
-	add_child(scorch)
+	_add_decal(scorch)
 
 func ambient_fire(pos: Vector2, size: float = 1.0) -> void:
 	var fire := CPUParticles2D.new()
@@ -368,18 +379,16 @@ class Scorch extends Node2D:
 
 class Pool extends Node2D:
 	var radius: float = 26.0
-	var grow: float = 1.0
 
 	func _ready() -> void:
 		z_index = 1
 
-	func _process(_delta: float) -> void:
-		queue_redraw()
-
+	# Draw once: blood pools are static after creation and must not redraw
+	# every frame, or frame time grows monotonically through a mission.
 	func _draw() -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = int(position.x * 11.0 + position.y * 5.0)
-		var r: float = radius * grow
+		var r: float = radius
 		draw_circle(Vector2.ZERO, r, Color(0.22, 0.02, 0.04, 0.85))
 		draw_circle(Vector2.ZERO, r * 0.7, Color(0.32, 0.03, 0.05, 0.9))
 		for i in range(7):

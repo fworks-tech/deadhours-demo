@@ -29,11 +29,15 @@ func _ready() -> void:
 		"test_normal_ending_waits_for_fallback_dialogue",
 		"test_ending_scene_completion_opens_results",
 		"test_typewriter_accumulator_reset",
+		"test_topdown_painted_sprite_hides_figure",
+		"test_enemy_cone_retains_clipped_geometry",
+		"test_topdown_decal_caps",
 		"test_choice_requires_rechecked",
 		"test_rejected_choice_overlay",
 		"test_resumed_mission_queued",
 	]:
-		if call(test_name) != true:
+		var result: Variant = await call(test_name) if test_name == "test_topdown_decal_caps" else call(test_name)
+		if result != true:
 			failed += 1
 			push_error("FAIL %s: did not finish (runtime error?)" % test_name)
 	print("Results: %d passed, %d failed" % [passed, failed])
@@ -392,6 +396,66 @@ func test_typewriter_accumulator_reset() -> bool:
 	check(dialogue._typewriter_accumulator == 0.0, "each dialogue line resets the typewriter accumulator")
 	check(dialogue._visible_characters == 0, "each dialogue line starts with no visible characters")
 	dialogue.queue_free()
+	return true
+
+func test_topdown_painted_sprite_hides_figure() -> bool:
+	var enemy: Node = TopDownEnemy.new()
+	add_child(enemy)
+	check(enemy.painted_sprite != null, "painted zombie sprite is created")
+	check(enemy.figure != null and not enemy.figure.visible,
+		"procedural figure is hidden after the painted sprite replaces it")
+	enemy.free()
+	return true
+
+func test_enemy_cone_retains_clipped_geometry() -> bool:
+	var enemy: Node = TopDownEnemy.new()
+	add_child(enemy)
+	var clipped := PackedVector2Array([Vector2.ZERO, Vector2(0, -100)])
+	enemy._cone.polygon = clipped
+	enemy._cone_tick = 1
+	enemy._update_cone()
+	check(enemy._cone.polygon == clipped,
+		"non-sampled cone update retains the most recent clipped polygon")
+	enemy.free()
+	return true
+
+func test_topdown_decal_caps() -> bool:
+	var mission: Node = TopDownMission.new()
+	mission.decals = Node2D.new()
+	mission.add_child(mission.decals)
+	for i in range(TopDownMission.MAX_DECALS + 1):
+		mission.decals.add_child(Node2D.new())
+	mission._cap_decals()
+	check(mission.decals.get_child_count() <= TopDownMission.MAX_DECALS,
+		"mission decal cap removes children without deferring the count reduction")
+	mission.free()
+
+	var fx: Node = TopDownFX.new()
+	add_child(fx)
+	# A real WAV playback can outlive the runner when the full suite is integrated.
+	TopDownFX._sfx_cache["impact_wall"] = null
+	fx.impact(Vector2.ZERO, Vector2.RIGHT)
+	TopDownFX._sfx_cache.clear()
+	TopDownFX._soft = null
+	TopDownFX._shard = null
+	for player in AudioManager._sfx_pool:
+		player.stop()
+		player.stream = null
+	check(fx._decals.size() == 1, "wall impacts register persistent scorch decals")
+	for i in range(TopDownMission.MAX_DECALS + 1):
+		fx._add_decal(Node2D.new())
+	check(fx._decals.size() <= TopDownMission.MAX_DECALS,
+		"persistent FX decals use the same bounded collection")
+	fx.blood_pool(Vector2.ZERO)
+	var pool: Node2D = fx._decals.back()
+	check(pool.scale.x < 1.0, "blood pool starts small and grows by node scale")
+	var particles_left := func() -> bool:
+		return fx.get_children().any(func(child): return child is CPUParticles2D)
+	var deadline := Time.get_ticks_msec() + 2000
+	while particles_left.call() and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	check(not particles_left.call(), "transient impact particles finish before teardown")
+	fx.free()
 	return true
 
 func test_choice_requires_rechecked() -> bool:
