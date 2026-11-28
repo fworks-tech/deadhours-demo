@@ -14,6 +14,7 @@ func _ready() -> void:
 		"test_declared_start",
 		"test_save_roundtrip_and_backup",
 		"test_v1_migration",
+		"test_v1_chapter_zero_migration",
 		"test_slot_bounds",
 		"test_numeric_field_types",
 		"test_omitted_numeric_defaults",
@@ -103,6 +104,29 @@ func test_v1_migration() -> bool:
 	check(GameManager.current_chapter == 1, "v1 chapter preserved")
 	check(FlagsManager.get_flag("trust_elena") == 6, "v1 flags preserved")
 	SaveManager.delete_save(3)
+	return true
+
+func test_v1_chapter_zero_migration() -> bool:
+	SaveManager.delete_save(3)
+	var path := "user://saves/save_slot_3.json"
+	# The v1 writer stored GameManager.current_chapter, which stayed at 0
+	# because only StoryManager's chapter was updated on checkpoint entry.
+	var v1 := {
+		"version": 1,
+		"timestamp": 1.0,
+		"play_time": 5.0,
+		"chapter": 0,
+		"story": {"current_checkpoint_id": "ch1_start", "current_chapter": 2, "story_path_history": []},
+		"flags": {},
+	}
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(v1))
+	f.close()
+	check(SaveManager.load_game(3), "v1 save with chapter 0 loads after migration")
+	check(GameManager.current_chapter == 2, "v1 chapter 0 recovered from the story chapter")
+	check(SaveManager.get_save_info(3).get("chapter", 0) == 2, "save info shows the repaired chapter")
+	SaveManager.delete_save(3)
+	GameManager.current_chapter = 1
 	return true
 
 func test_slot_bounds() -> bool:
@@ -212,6 +236,7 @@ func test_rejected_choice_overlay() -> bool:
 			{"id": "open", "next": "probe_a"},
 			{"id": "newly_open", "requires": {"met_elena": false}, "next": "probe_a"},
 		]},
+		"probe_a": {"id": "probe_a", "chapter": 1, "type": "cutscene"},
 	}}}}
 	FlagsManager.reset_all_flags()
 	FlagsManager.set_flag("met_elena", true)
@@ -222,6 +247,11 @@ func test_rejected_choice_overlay() -> bool:
 	check(counts["shown"] >= 2, "rejected choice re-shows eligible choices")
 	check(ChoiceManager.get_current_choices().any(func(c): return c.get("id") == "newly_open"),
 		"rejected choice list rebuilt from the current checkpoint")
+	var order: Array[String] = []
+	ChoiceManager.choice_selected.connect(func(_id: String): order.append("selected"), CONNECT_ONE_SHOT)
+	ChoiceManager.choices_hidden.connect(func(): order.append("hidden"), CONNECT_ONE_SHOT)
+	ChoiceManager.select_choice("open")
+	check(order == ["selected", "hidden"], "accepted choice emits selection before hiding the overlay")
 	StoryManager.load_story_data()
 	FlagsManager.reset_all_flags()
 	return true
@@ -235,6 +265,8 @@ func test_resumed_mission_queued() -> bool:
 	scene._on_checkpoint_entered("probe_mission")
 	var connections := SceneManager.scene_change_completed.get_connections()
 	check(connections.size() == before + 1, "resumed mission queued during a transition")
+	check(connections[-1]["callable"].get_argument_count() == 1,
+		"queued callback accepts the signal's single target argument")
 	check(scene._resuming_checkpoint, "resume flag survives until the mission starts")
 	for conn in connections.slice(before):
 		SceneManager.scene_change_completed.disconnect(conn["callable"])

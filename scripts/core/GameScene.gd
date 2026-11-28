@@ -51,7 +51,7 @@ func _on_checkpoint_entered(checkpoint_id: String) -> void:
 			# replayed for a saved checkpoint.
 			if SceneManager.is_transitioning():
 				SceneManager.scene_change_completed.connect(
-					_start_resumed_mission.bind(scene_path), CONNECT_ONE_SHOT)
+					func(_target: String): _start_resumed_mission(scene_path), CONNECT_ONE_SHOT)
 			else:
 				_start_resumed_mission(scene_path)
 		return

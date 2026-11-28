@@ -146,6 +146,15 @@ func _migrate(data: Dictionary, version: int) -> Dictionary:
 				data["flags"] = {}
 			if not data.has("play_time"):
 				data["play_time"] = 0.0
+			# v1 autosaves wrote GameManager.current_chapter, which stayed at 0
+			# because checkpoint entry only updated StoryManager's chapter.
+			var chapter: Variant = data.get("chapter", 1)
+			if (typeof(chapter) == TYPE_INT or typeof(chapter) == TYPE_FLOAT) and int(chapter) < 1:
+				data["chapter"] = 1
+				if story is Dictionary:
+					var story_chapter: Variant = story.get("current_chapter", 1)
+					if (typeof(story_chapter) == TYPE_INT or typeof(story_chapter) == TYPE_FLOAT) and int(story_chapter) >= 1:
+						data["chapter"] = int(story_chapter)
 	return data
 
 func _validate_save(data: Dictionary) -> bool:
