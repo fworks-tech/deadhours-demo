@@ -1,7 +1,7 @@
 # SaveManager.gd
-# Handles save/load to user:// directory. Auto-saves at every choice point
-# and checkpoint. Stores story progress, flags, play time, and ending unlocks.
-# Supports multiple save slots.
+# Handles save/load to user:// directory. Auto-saves at choice boundaries.
+# Stores story progress, flags, play time, and ending unlocks.
+# Writes are atomic (temp + .bak) so a crash cannot truncate the only good save.
 extends Node
 
 signal game_saved(slot: int)
@@ -10,7 +10,7 @@ signal save_error(message: String)
 
 const SAVE_DIR := "user://saves/"
 const MAX_SLOTS := 3
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 
 func _ready() -> void:
 	_ensure_save_dir()
@@ -18,10 +18,21 @@ func _ready() -> void:
 func _ensure_save_dir() -> void:
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 
+func _slot_path(slot: int) -> String:
+	return SAVE_DIR + "save_slot_" + str(slot) + ".json"
+
+func _valid_slot(slot: int) -> bool:
+	if slot < 0 or slot >= MAX_SLOTS:
+		save_error.emit("Invalid save slot: " + str(slot))
+		return false
+	return true
+
 func auto_save() -> void:
 	save_game(0)  # Slot 0 is auto-save
 
 func save_game(slot: int) -> void:
+	if not _valid_slot(slot):
+		return
 	var save_data := {
 		"version": SAVE_VERSION,
 		"timestamp": Time.get_unix_time_from_system(),
@@ -31,74 +42,107 @@ func save_game(slot: int) -> void:
 		"story": StoryManager.get_save_data(),
 		"flags": FlagsManager.get_all_flags(),
 	}
-	
-	var path := SAVE_DIR + "save_slot_" + str(slot) + ".json"
-	var file := FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
-		save_error.emit("Failed to open save file: " + path)
+	var err := _write_atomic(_slot_path(slot), save_data)
+	if err != OK:
+		save_error.emit("Failed to save slot " + str(slot) + ": " + error_string(err))
 		return
-	
-	file.store_string(JSON.stringify(save_data, "\t"))
-	file.close()
 	game_saved.emit(slot)
 
-func load_game(slot: int) -> bool:
-	var path := SAVE_DIR + "save_slot_" + str(slot) + ".json"
-	if not FileAccess.file_exists(path):
-		save_error.emit("Save file not found: " + path)
-		return false
-	
-	var file := FileAccess.open(path, FileAccess.READ)
+func _write_atomic(path: String, data: Dictionary) -> Error:
+	var tmp := path + ".tmp"
+	var file := FileAccess.open(tmp, FileAccess.WRITE)
 	if file == null:
-		save_error.emit("Failed to read save file: " + path)
-		return false
-	
-	var json := JSON.new()
-	var err := json.parse(file.get_as_text())
+		return FileAccess.get_open_error()
+	if not file.store_string(JSON.stringify(data, "\t")):
+		file.close()
+		return ERR_FILE_CANT_WRITE
 	file.close()
-	
-	if err != OK:
-		save_error.emit("Corrupted save file: " + path)
+	if FileAccess.file_exists(path + ".bak"):
+		DirAccess.remove_absolute(path + ".bak")
+	if FileAccess.file_exists(path):
+		var err := DirAccess.rename_absolute(path, path + ".bak")
+		if err != OK:
+			return err
+	return DirAccess.rename_absolute(tmp, path)
+
+func load_game(slot: int) -> bool:
+	if not _valid_slot(slot):
 		return false
-	
-	var data: Dictionary = json.data
-	
-	# Version check
-	if int(data.get("version", 0)) > SAVE_VERSION:
+	var path := _slot_path(slot)
+	var data := _read_save(path)
+	if data.is_empty():
+		save_error.emit("No readable save in slot " + str(slot))
+		return false
+
+	var version := int(data.get("version", 1))
+	if version > SAVE_VERSION:
 		save_error.emit("Save file is from a newer version")
 		return false
-	
+	# Keep every step: removing one strands saves written at that version.
+	while version < SAVE_VERSION:
+		data = _migrate(data, version)
+		version += 1
+		data["version"] = version
+	if not _validate_save(data):
+		save_error.emit("Save file has invalid data: " + path)
+		return false
+
 	GameManager.play_time = float(data.get("play_time", 0.0))
 	GameManager.current_chapter = int(data.get("chapter", 1))
 	GameManager.current_checkpoint = String(data.get("checkpoint", ""))
-	
-	if data.has("story"):
-		StoryManager.load_from_save(data["story"])
-	if data.has("flags"):
-		FlagsManager.load_flags(data["flags"])
-	
+	StoryManager.load_from_save(data["story"])
+	FlagsManager.load_flags(data["flags"])
+
 	game_loaded_slot.emit(slot)
 	return true
 
+func _read_save(path: String) -> Dictionary:
+	for candidate in [path, path + ".bak"]:
+		if not FileAccess.file_exists(candidate):
+			continue
+		var file := FileAccess.open(candidate, FileAccess.READ)
+		if file == null:
+			continue
+		var json := JSON.new()
+		var err := json.parse(file.get_as_text())
+		file.close()
+		if err == OK and json.data is Dictionary:
+			return json.data
+	return {}
+
+func _migrate(data: Dictionary, version: int) -> Dictionary:
+	match version:
+		1:  # v1 stored the checkpoint only in GameManager, which went stale.
+			var story: Dictionary = data.get("story", {})
+			if not data.has("checkpoint") and story.has("current_checkpoint_id"):
+				data["checkpoint"] = story["current_checkpoint_id"]
+			if not (data.get("flags") is Dictionary):
+				data["flags"] = {}
+			if not data.has("play_time"):
+				data["play_time"] = 0.0
+	return data
+
+func _validate_save(data: Dictionary) -> bool:
+	if not data.has("story") or not data.has("flags"):
+		return false
+	if not (data["story"] is Dictionary) or not (data["flags"] is Dictionary):
+		return false
+	if not (data.get("checkpoint", "") is String):
+		return false
+	if int(data.get("chapter", 0)) < 1:
+		return false
+	var cp_id := String(data.get("checkpoint", ""))
+	if not cp_id.is_empty() and StoryManager.find_checkpoint(cp_id).is_empty():
+		return false
+	return true
+
 func has_save(slot: int) -> bool:
-	return FileAccess.file_exists(SAVE_DIR + "save_slot_" + str(slot) + ".json")
+	return _valid_slot(slot) and FileAccess.file_exists(_slot_path(slot))
 
 func get_save_info(slot: int) -> Dictionary:
-	var path := SAVE_DIR + "save_slot_" + str(slot) + ".json"
-	if not FileAccess.file_exists(path):
+	var data := _read_save(_slot_path(slot)) if _valid_slot(slot) else {}
+	if data.is_empty():
 		return {}
-	
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
-		return {}
-	
-	var json := JSON.new()
-	var err := json.parse(file.get_as_text())
-	file.close()
-	if err != OK:
-		return {}
-	
-	var data: Dictionary = json.data
 	return {
 		"chapter": int(data.get("chapter", 1)),
 		"checkpoint": String(data.get("checkpoint", "")),
@@ -107,9 +151,12 @@ func get_save_info(slot: int) -> Dictionary:
 	}
 
 func delete_save(slot: int) -> void:
-	var path := SAVE_DIR + "save_slot_" + str(slot) + ".json"
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
+	if not _valid_slot(slot):
+		return
+	var path := _slot_path(slot)
+	for candidate in [path, path + ".bak", path + ".tmp"]:
+		if FileAccess.file_exists(candidate):
+			DirAccess.remove_absolute(candidate)
 
 func get_unlocked_endings() -> Array:
 	return FlagsManager.get_unlocked_endings()
