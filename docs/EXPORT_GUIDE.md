@@ -106,7 +106,7 @@ xr_features/xr_mode=0
 | Bundle identifier | `com.fabioritzel.deadhours` |
 | Minimum iOS version | 14.0 |
 | Architecture | arm64 |
-| Export format | IPA (for App Store) or Xcode project (for testing) |
+| Export format | .zip (per export presets) |
 | | |
 | **Godot settings** | |
 | Renderer | `gl_compatibility` |
@@ -169,7 +169,7 @@ xr_features/xr_mode=0
 3. Run full testing checklist
 4. Fix issues
 5. Export AAB → upload to Google Play Console (internal testing track)
-6. Export IPA → upload to App Store Connect (TestFlight)
+6. Export .zip → repackage to IPA → upload to App Store Connect (TestFlight)
 7. Beta test with 5-10 testers
 8. Fix final issues
 9. Release to production

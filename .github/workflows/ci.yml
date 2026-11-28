@@ -46,6 +46,14 @@ jobs:
           if grep -nE "SCRIPT ERROR|^ERROR:" test.log test.err; then exit 1; fi
           grep -q "Results: .* 0 failed" test.log
 
+      - name: Top-down smoke test
+        timeout-minutes: 5
+        env:
+          XDG_DATA_HOME: ${{ runner.temp }}/godot-userdata
+        run: |
+          godot --headless --path . res://tools/TopDownSmokeTest.tscn > smoke.log 2> smoke.err || { cat smoke.log smoke.err; exit 1; }
+          if grep -nE "SCRIPT ERROR|^ERROR:|SMOKE: FAIL" smoke.log smoke.err; then exit 1; fi
+
       - name: Pack smoke run
         run: |
           mkdir -p build

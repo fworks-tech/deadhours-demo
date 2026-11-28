@@ -34,6 +34,7 @@ These are the backbone. Understand them before changing anything.
 | `AudioManager` | Audio | Music crossfade, SFX pooling, voice line playback | Does NOT load audio files (scenes reference them) |
 | `SceneManager` | Transitions | Fade in/out between scenes | Does NOT manage the scene tree (that's Godot's job) |
 | `SettingsManager` | Config | Persists settings to `user://settings.cfg` | Does NOT apply settings to UI (that's each UI script's job) |
+| `BackgroundManager` | Art | Loads and caches background textures for cutscenes/exploration | Does NOT decide which checkpoint uses which background (story data does) |
 
 ### Data Flow
 
@@ -251,8 +252,8 @@ Once story flow is validated, create the `.tscn` scene files for visual polish.
 | Background images (8 scenes) | ✅ Generated |
 | BackgroundManager (autoload) | ✅ Complete |
 | Art pipeline documentation | ✅ Complete |
-| Character sprites (exploration) | ❌ Not started |
+| Character sprites (exploration) | ⚠️ Painted zombie sheets present; exploration sprites pending |
 | Scene files (.tscn) | ⚠️ Templates created — need visual assets |
-| Character sprites/animations | ❌ Not started |
-| Audio assets | ❌ Not started |
-| Background art | ❌ Not started |
+| Character sprites/animations | ⚠️ Painted zombie sheets present; animation set partial |
+| Audio assets | ⚠️ WAV assets present (SFX/music); mixing pending |
+| Background art | ⚠️ Background PNGs present; more scenes pending |

@@ -9,7 +9,7 @@
 
 | Check | Result |
 |-------|--------|
-| Total checkpoints | **51** (Ch1: 20, Ch2: 16, Ch3: 15) |
+| Total checkpoints | **51** (Ch1: 22, Ch2: 11, Ch3: 18) |
 | Duplicate IDs | ✅ None |
 | Total endings | **7** |
 | Broken links (choice → next / checkpoint → next) | ✅ None |
