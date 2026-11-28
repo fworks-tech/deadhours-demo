@@ -26,6 +26,7 @@ func _ready() -> void:
 		"test_save_nested_checkpoint_validation",
 		"test_normal_mission_does_not_queue",
 		"test_restored_ending_fallback",
+		"test_normal_ending_waits_for_fallback_dialogue",
 		"test_ending_scene_completion_opens_results",
 		"test_typewriter_accumulator_reset",
 		"test_choice_requires_rechecked",
@@ -320,6 +321,45 @@ func test_restored_ending_fallback() -> bool:
 	StoryManager.current_checkpoint = {}
 	SceneManager._pending_scene = ""
 	SceneManager._is_transitioning = false
+	return true
+
+func test_normal_ending_waits_for_fallback_dialogue() -> bool:
+	var scene: Node = load("res://scenes/core/GameScene.tscn").instantiate()
+	var content_layer := Node2D.new()
+	add_child(content_layer)
+	scene._content_layer = content_layer
+	var checkpoint := {
+		"id": "probe_ending", "chapter": 1, "type": "end", "end_type": "good",
+		"scene": "res://scenes/missing.tscn", "dialogue": [_story_dialogue_fixture()],
+	}
+	StoryManager.story_data = {"chapters": {"1": {"checkpoints": {"probe_ending": checkpoint}}}}
+	SceneManager._current_scene_path = StoryManager.GAME_SCENE_PATH
+	SceneManager._is_transitioning = true
+	SceneManager._pending_scene = ""
+	var saves := {"count": 0}
+	var on_saved := func(_slot): saves["count"] += 1
+	SaveManager.game_saved.connect(on_saved)
+	StoryManager.checkpoint_entered.connect(scene._on_checkpoint_entered)
+	StoryManager.enter_checkpoint("probe_ending")
+	check(SceneManager._pending_scene.is_empty(), "normal fallback ending waits for dialogue")
+	check(saves["count"] == 1, "normal ending is unlocked and saved once")
+	var dialogue: Node = scene._current_content
+	check(dialogue != null and dialogue.is_active(), "normal fallback ending dialogue is active")
+	dialogue.advance()
+	dialogue.advance()
+	check(SceneManager._pending_scene == "res://scenes/ui/GameOverScreen.tscn",
+		"normal fallback ending opens results after dialogue")
+	StoryManager.checkpoint_entered.disconnect(scene._on_checkpoint_entered)
+	if SaveManager.game_saved.is_connected(on_saved):
+		SaveManager.game_saved.disconnect(on_saved)
+	scene.free()
+	content_layer.free()
+	StoryManager.load_story_data()
+	SaveManager.delete_save(0)
+	FlagsManager.reset_all_flags()
+	SceneManager._pending_scene = ""
+	SceneManager._is_transitioning = false
+	SceneManager._current_scene_path = ""
 	return true
 
 func test_ending_scene_completion_opens_results() -> bool:

@@ -65,6 +65,7 @@ var current_checkpoint_id: String = ""
 var current_checkpoint: Dictionary = {}
 var current_chapter: int = 1
 var story_path_history: Array[String] = []
+var _ending_scene_pending: bool = false
 
 const STORY_DATA_PATH := "res://assets/data/story.json"
 const GAME_SCENE_PATH := "res://scenes/core/GameScene.tscn"
@@ -183,8 +184,14 @@ func enter_checkpoint(checkpoint_id: String) -> void:
 		"mission":
 			GameManager.change_state(GameManager.GameManagerState.PLAYING)
 		"end":
-			handle_ending(checkpoint)
-			return  # handle_ending transitions to GameOverScreen itself
+			var ending_scene: String = checkpoint.get("scene", "")
+			var has_ending_scene := not ending_scene.is_empty() and ResourceLoader.exists(ending_scene)
+			handle_ending(checkpoint, not has_ending_scene)
+			if not has_ending_scene and SceneManager.get_current_scene_path() != GAME_SCENE_PATH:
+				# GameScene plays the data-driven fallback dialogue before the
+				# results screen is requested.
+				SceneManager.change_scene(GAME_SCENE_PATH)
+			return
 
 	# Scene-aware transition: if the checkpoint declares a scene file that
 	# differs from the current one, change to it — the new scene's
@@ -266,11 +273,14 @@ func advance_to_next_checkpoint() -> void:
 		return
 	enter_checkpoint(next_id)
 
-func handle_ending(checkpoint: Dictionary) -> void:
-	var end_type: String = checkpoint.get("end_type", "neutral")
+func handle_ending(checkpoint: Dictionary, defer_scene: bool = false) -> void:
 	FlagsManager.unlock_ending(current_checkpoint_id)
 	SaveManager.save_game(0)
-	_show_ending(checkpoint)
+	_set_ending_details(checkpoint)
+	if defer_scene:
+		_ending_scene_pending = true
+	else:
+		_show_ending(checkpoint)
 
 func restore_ending(checkpoint: Dictionary) -> void:
 	# A restored ending must not unlock/save again: slot 0 may belong to a
@@ -278,20 +288,22 @@ func restore_ending(checkpoint: Dictionary) -> void:
 	_show_ending(checkpoint)
 
 func finish_ending_scene() -> void:
-	# Authored ending scenes play their own dialogue, then hand control to the
-	# results screen without repeating the unlock/save performed on first reach.
+	# Fallback dialogue and authored ending scenes hand control to the results
+	# screen without repeating the unlock/save performed on first reach.
+	_ending_scene_pending = false
 	SceneManager.change_scene("res://scenes/ui/GameOverScreen.tscn")
 
-func _show_ending(checkpoint: Dictionary) -> void:
+func _set_ending_details(checkpoint: Dictionary) -> void:
 	var end_type: String = checkpoint.get("end_type", "neutral")
-	# Data-driven ending details for GameOverScreen (falls back to the
-	# built-in good/bad/neutral text when the checkpoint has none).
 	last_ending_type = end_type
 	last_ending_title = checkpoint.get("ending_title", checkpoint.get("title", ""))
 	last_ending_narration = checkpoint.get("narration", checkpoint.get("text", ""))
-
 	ending_reached.emit(end_type)
 	GameManager.change_state(GameManager.GameManagerState.EPILOGUE)
+
+func _show_ending(checkpoint: Dictionary) -> void:
+	_set_ending_details(checkpoint)
+	_ending_scene_pending = false
 	var scene_path: String = checkpoint.get("scene", "")
 	if not scene_path.is_empty() and ResourceLoader.exists(scene_path):
 		SceneManager.change_scene(scene_path)

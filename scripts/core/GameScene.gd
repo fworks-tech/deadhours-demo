@@ -114,10 +114,10 @@ func _on_dialogue_complete(checkpoint: Dictionary) -> void:
 	match cp_type:
 		"choice":
 			StoryManager.present_choices(checkpoint)
-		"end", "cutscene", _:
-			# Endings are owned by StoryManager.enter_checkpoint →
-			# handle_ending, which already transitioned to the ending scene;
-			# GameScene is gone by then. Advance linear checkpoints only.
+		"end":
+			StoryManager.finish_ending_scene()
+		"cutscene", _:
+			# Linear cutscenes advance only after their fallback dialogue.
 			if checkpoint.has("next"):
 				StoryManager.advance_to_next_checkpoint()
 
