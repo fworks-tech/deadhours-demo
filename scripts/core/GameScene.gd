@@ -21,8 +21,8 @@ func _ready() -> void:
 	if not StoryManager.current_checkpoint_id.is_empty():
 		_on_checkpoint_entered(StoryManager.current_checkpoint_id)
 	else:
-		# Default to chapter 1 start
-		StoryManager.enter_checkpoint("ch1_start")
+		# Use the declared entry point, whatever it is.
+		StoryManager.enter_checkpoint(StoryManager.get_entry_checkpoint_id())
 	
 	scene_ready.emit()
 
