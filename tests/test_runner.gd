@@ -45,6 +45,10 @@ func check(condition: bool, label: String) -> void:
 		failed += 1
 		push_error("FAIL " + label)
 
+func _story_dialogue_fixture() -> Dictionary:
+	var lines: Array = StoryManager.find_checkpoint("ch1_start").get("dialogue", [])
+	return lines[0].duplicate(true) if not lines.is_empty() else {}
+
 func test_story_validator() -> bool:
 	var script: GDScript = load("res://addons/story_validator/StoryValidator.gd")
 	var result: Dictionary = script.validate_story()
@@ -291,7 +295,7 @@ func test_restored_ending_fallback() -> bool:
 	scene._content_layer = content_layer
 	StoryManager.current_checkpoint = {
 		"type": "end", "end_type": "good", "scene": "res://scenes/missing.tscn",
-		"dialogue": [{"speaker": "narrator", "text": "Fallback ending"}],
+		"dialogue": [_story_dialogue_fixture()],
 	}
 	var saves := {"count": 0}
 	var on_saved := func(_slot): saves["count"] += 1
@@ -301,9 +305,13 @@ func test_restored_ending_fallback() -> bool:
 	scene._restore_checkpoint("probe_ending")
 	check(scene._restored_ending_dialogue, "restored ending waits for fallback dialogue")
 	check(SceneManager._pending_scene.is_empty(), "restored ending does not skip ahead to results")
-	scene._on_dialogue_complete(StoryManager.current_checkpoint)
+	var dialogue: Node = scene._current_content
+	check(dialogue != null and dialogue.is_active(), "fallback dialogue instance is active")
+	dialogue.advance()
+	dialogue.advance()
 	check(SceneManager._pending_scene == "res://scenes/ui/GameOverScreen.tscn",
 		"restored ending opens GameOverScreen after fallback dialogue")
+	check(StoryManager.last_ending_type == "good", "restored ending metadata reaches the results screen")
 	check(saves["count"] == 0, "restored ending does not overwrite slot 0")
 	if SaveManager.game_saved.is_connected(on_saved):
 		SaveManager.game_saved.disconnect(on_saved)
@@ -337,7 +345,7 @@ func test_ending_scene_completion_opens_results() -> bool:
 func test_typewriter_accumulator_reset() -> bool:
 	var dialogue: Node = load("res://scenes/narrative/DialogueSystem.tscn").instantiate()
 	add_child(dialogue)
-	dialogue._dialogue_queue = [{"speaker": "narrator", "text": "Next line"}]
+	dialogue._dialogue_queue = [_story_dialogue_fixture()]
 	dialogue._current_index = 0
 	dialogue._typewriter_accumulator = 30.0
 	dialogue._show_line()

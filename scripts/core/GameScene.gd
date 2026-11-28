@@ -106,7 +106,7 @@ func _fallback_to_dialogue(checkpoint: Dictionary) -> void:
 func _on_dialogue_complete(checkpoint: Dictionary) -> void:
 	if _restored_ending_dialogue:
 		_restored_ending_dialogue = false
-		StoryManager.finish_ending_scene()
+		StoryManager.restore_ending(checkpoint)
 		return
 
 	var cp_type: String = checkpoint.get("type", "cutscene")
