@@ -164,7 +164,7 @@ func impact(pos: Vector2, normal: Vector2, kind: String = "wall") -> void:
 	hole.position = pos
 	hole.radius = randf_range(3.0, 5.5)
 	hole.ink = Color(0.03, 0.03, 0.035, 0.75)
-	add_child(hole)
+	_add_decal(hole)
 
 func glass_break(pos: Vector2, normal: Vector2) -> void:
 	_particles(pos, {

@@ -431,6 +431,8 @@ func test_topdown_decal_caps() -> bool:
 
 	var fx: Node = TopDownFX.new()
 	add_child(fx)
+	fx.impact(Vector2.ZERO, Vector2.RIGHT)
+	check(fx._decals.size() == 1, "wall impacts register persistent scorch decals")
 	for i in range(TopDownMission.MAX_DECALS + 1):
 		fx._add_decal(Node2D.new())
 	check(fx._decals.size() <= TopDownMission.MAX_DECALS,
