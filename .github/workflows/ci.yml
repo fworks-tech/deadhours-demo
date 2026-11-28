@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+env:
+  # Must match config/features in project.godot; export templates must match exactly.
+  GODOT_VERSION: 4.3-stable
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Presets and story graph
+        run: python tools/ci_checks.py
+
+      - name: Install Godot
+        run: |
+          curl -fsSL -o godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          install -m 755 "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
+          godot --headless --version
+
+      - name: Import project (fresh checkout has no .godot/)
+        run: godot --headless --path . --import
+
+      - name: Headless tests
+        timeout-minutes: 5
+        run: godot --headless --path . --script res://tests/test_runner.gd > test.log 2> test.err
+
+      - name: Test output
+        if: always()
+        run: cat test.log test.err || true
+
+      - name: Pack smoke run
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-pack "Android Debug (APK)" build/game.pck
+          godot --headless --main-pack build/game.pck --quit-after 300 > run.log 2>&1
+          cat run.log
+          if grep -nE "SCRIPT ERROR|^ERROR:" run.log; then exit 1; fi
