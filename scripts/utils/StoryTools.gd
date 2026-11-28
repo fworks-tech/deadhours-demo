@@ -63,7 +63,9 @@ static func get_checkpoint_choices(cp_id: String, story_data: Dictionary = {}) -
 static func _default_start_id(data: Dictionary, all_cps: Dictionary) -> String:
 	var declared: String = data.get("start_checkpoint", "")
 	if not declared.is_empty() and all_cps.has(declared):
-		return declared
+		var declared_checkpoint: Variant = all_cps[declared]
+		if declared_checkpoint is Dictionary and not declared_checkpoint.is_empty():
+			return declared
 	var chapters: Dictionary = data.get("chapters", {})
 	var keys := chapters.keys()
 	keys.sort_custom(func(a, b): return int(str(a)) < int(str(b)))

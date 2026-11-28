@@ -102,6 +102,11 @@ func test_story_tools_declared_entry() -> bool:
 		"invalid lowest chapter does not break reachability")
 	check(StoryTools.get_reachable_checkpoints("", {"chapters": {"1": {"checkpoints": null}}}).is_empty(),
 		"invalid checkpoint collection does not break reachability")
+	var empty_declared := {"start_checkpoint": "empty", "chapters": {"1": {"checkpoints": {
+		"fallback": {}, "empty": {},
+	}}}}
+	check(StoryTools.get_orphan_checkpoints("", empty_declared) == ["empty"],
+		"empty declared checkpoint falls back to the chapter entry")
 	return true
 
 func test_story_path_counts_are_path_dependent() -> bool:
