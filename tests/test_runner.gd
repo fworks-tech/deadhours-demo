@@ -210,6 +210,7 @@ func test_rejected_choice_overlay() -> bool:
 		"probe_choice": {"id": "probe_choice", "chapter": 1, "type": "choice", "choices": [
 			{"id": "blocked", "requires": {"met_elena": true}, "next": "probe_a"},
 			{"id": "open", "next": "probe_a"},
+			{"id": "newly_open", "requires": {"met_elena": false}, "next": "probe_a"},
 		]},
 	}}}}
 	FlagsManager.reset_all_flags()
@@ -219,6 +220,8 @@ func test_rejected_choice_overlay() -> bool:
 	ChoiceManager.select_choice("blocked")
 	check(counts["hidden"] == 0, "rejected choice does not hide the overlay")
 	check(counts["shown"] >= 2, "rejected choice re-shows eligible choices")
+	check(ChoiceManager.get_current_choices().any(func(c): return c.get("id") == "newly_open"),
+		"rejected choice list rebuilt from the current checkpoint")
 	StoryManager.load_story_data()
 	FlagsManager.reset_all_flags()
 	return true

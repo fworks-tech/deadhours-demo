@@ -112,7 +112,11 @@ static func validate_story() -> Dictionary:
 			if first_chapter is Dictionary:
 				var cps = first_chapter.get("checkpoints", {})
 				if cps is Dictionary and not cps.is_empty():
-					entry_points.append(str(cps.keys()[0]))
+					var first_id := str(cps.keys()[0])
+					# Pass 1 may have skipped this checkpoint as invalid; a
+					# discarded entry must not hide the missing-entry error.
+					if all_checkpoints.has(first_id):
+						entry_points.append(first_id)
 	if entry_points.is_empty():
 		errors.append("No valid start_checkpoint and no checkpoint in the lowest-numbered chapter")
 	

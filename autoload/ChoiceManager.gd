@@ -80,10 +80,15 @@ func _on_choice_rejected(_choice_id: String) -> void:
 	# select_choice() hid the overlay before make_choice() re-checked the flag
 	# requirement. Show the still-eligible options again so the player is not
 	# stranded at the same checkpoint with no UI.
-	var eligible := _current_choices.filter(func(c): return StoryManager.can_show_choice(c))
+	# Rebuild from the checkpoint: a flag flip can make a choice that was
+	# filtered out at presentation time eligible now.
+	var source: Dictionary = StoryManager.current_checkpoint
+	var all_choices: Array = source.get("choices", _current_choices)
+	var eligible := all_choices.filter(func(c): return StoryManager.can_show_choice(c))
 	if eligible.is_empty():
 		# Never leave an empty overlay: keep the last presented set.
 		eligible = _current_choices
+	_current_choices = eligible
 	choices_shown.emit(eligible)
 
 func _on_timer_expired() -> void:
