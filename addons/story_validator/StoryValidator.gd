@@ -7,7 +7,7 @@
 #   - Missing 'next' references
 #   - Choices missing 'next' references
 #   - Endings missing 'end_type' specifications
-#   - Missing scene files on disk (FileAccess check)
+#   - Missing scene files on disk (warning: the story container handles the fallback)
 #   - Orphan checkpoints unreachable from story entry points
 @tool
 extends EditorScript
@@ -115,7 +115,9 @@ static func validate_story() -> Dictionary:
 			if not scene_path.is_empty():
 				if not FileAccess.file_exists(scene_path):
 					var missing_scene_msg: String = "Checkpoint '" + cp_id + "': Missing scene file on disk -> '" + scene_path + "'"
-					errors.append(missing_scene_msg)
+					# Missing .tscn files are expected during prototyping: GameScene
+					# renders those checkpoints from JSON instead.
+					warnings.append(missing_scene_msg)
 			else:
 				warnings.append("Checkpoint '" + cp_id + "': Empty scene path specified.")
 		

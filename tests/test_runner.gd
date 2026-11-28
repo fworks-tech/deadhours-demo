@@ -42,7 +42,7 @@ func test_declared_start() -> bool:
 	# declaration is ignored.
 	StoryManager.story_data = {"start_checkpoint": "ch1_start", "chapters": {"1": {"checkpoints": {
 		"wrong_start": {},
-		"ch1_start": {},
+		"ch1_start": {"id": "ch1_start"},
 	}}}}
 	check(StoryManager.get_entry_checkpoint_id() == "ch1_start", "declared start beats first checkpoint")
 	StoryManager.load_story_data()
