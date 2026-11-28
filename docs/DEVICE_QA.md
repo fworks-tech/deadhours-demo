@@ -17,7 +17,7 @@ Requirements: Godot 4.3 stable (`GODOT_BIN`), Android platform-tools (`adb` on
 - [ ] Back button: record the current behavior; mission pause/back handling is still an open QA item
 - [ ] Audio: ducks correctly on notification, resumes after focus loss
 - [ ] Process death: background the app, kill via `adb shell am kill <pkg>`,
-      relaunch, choose **Continue**, and confirm the last autosaved choice checkpoint restores
+      relaunch, choose **Continue**, and confirm the checkpoint saved after the last completed choice restores
 - [ ] 30-min play session: battery drain reasonable, no thermal warning
 - [ ] Scene loads < 2s; RAM < 300 MB mid-tier (record actual numbers below)
 

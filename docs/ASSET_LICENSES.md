@@ -22,8 +22,9 @@ game, not redistributed as a texture pack.
 | `assets/images/textures/metal_rust.png` | `metal_plates_rusty.png` |
 
 **License:** royalty-free use in commercial and non-commercial games; modification
-allowed; no resale or redistribution as an asset pack or texture library. Full
-text: `docs/licenses/reeboo_psx_retro_textures_LICENSE.txt`.
+allowed. Original or modified files may not be resold or redistributed alone, in
+templates, bundles, asset packs, or texture libraries. Full text:
+`docs/licenses/reeboo_psx_retro_textures_LICENSE.txt`.
 
 **Source:** https://reebo0.itch.io/psx-retro-textures-free-sample
 

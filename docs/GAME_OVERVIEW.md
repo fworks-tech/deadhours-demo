@@ -97,7 +97,7 @@ The narrative engine tracks state through flags rather than scripted branches. I
 - `has_*` — inventory and story items
 - `met_*` — characters encountered
 - mission result flags — completion, kills, alarms, and elapsed time
-- ending unlocks — persistent across saves and runs
+- ending unlocks — kept across saves and across runs in one session; after an application restart, they return only when loading a save that contains them
 
 Dialogue requirements and story choices use the same eligibility engine, so an operator such as `{ "trust_garcia": { ">=": 2 } }` behaves consistently everywhere.
 

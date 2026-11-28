@@ -46,7 +46,7 @@ Dead Hours combines the branching tension of *Until Dawn* with the speed and let
 
 ### From source
 
-1. Install [Godot 4.3 stable](https://godotengine.org/download).
+1. Install [Godot 4.3 stable](https://godotengine.org/download/archive/4.3-stable/).
 2. Clone the repository:
 
    ```bash
