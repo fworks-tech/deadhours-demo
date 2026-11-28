@@ -178,10 +178,11 @@ The committed presets use direct IPA export with Godot's automatic-signing ident
 3. Run full testing checklist
 4. Fix issues
 5. Export AAB → upload to Google Play Console (internal testing track)
-6. Select the iOS Release preset, clear Export With Debug (or use --export-release), export .ipa on macOS → upload to App Store Connect (TestFlight)
-7. Beta test with 5-10 testers
-8. Fix final issues
-9. Release to production
+6. Create the iOS release directory: `mkdir -p build/ios/release`
+7. Select the iOS Release preset, clear Export With Debug (or use --export-release), export .ipa on macOS → upload to App Store Connect (TestFlight)
+8. Beta test with 5-10 testers
+9. Fix final issues
+10. Release to production
 ```
 
 ---
