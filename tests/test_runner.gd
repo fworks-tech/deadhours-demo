@@ -13,6 +13,7 @@ func _ready() -> void:
 		"test_story_validator",
 		"test_validator_fallback_entry_fixture",
 		"test_declared_start",
+		"test_wasd_input_bindings",
 		"test_story_tools_declared_entry",
 		"test_story_path_counts_are_path_dependent",
 		"test_story_path_counts_are_linear_for_dags",
@@ -53,6 +54,23 @@ func check(condition: bool, label: String) -> void:
 	else:
 		failed += 1
 		push_error("FAIL " + label)
+
+func test_wasd_input_bindings() -> bool:
+	var bindings := {
+		KEY_W: "move_up",
+		KEY_A: "move_left",
+		KEY_S: "move_down",
+		KEY_D: "move_right",
+	}
+	for key in bindings:
+		var action: String = bindings[key]
+		var has_wasd := false
+		for event in InputMap.action_get_events(action):
+			if event is InputEventKey and event.physical_keycode == key and event.keycode == 0:
+				has_wasd = true
+				break
+		check(has_wasd, "%s has a physical WASD binding" % action)
+	return true
 
 func _story_dialogue_fixture() -> Dictionary:
 	var lines: Array = StoryManager.find_checkpoint("ch1_start").get("dialogue", [])
