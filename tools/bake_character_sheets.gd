@@ -2,7 +2,7 @@
 # Turns the procedural blockout figures into real game-ready sprite sheets.
 #
 # For each character it renders the TopDownFigure into a transparent SubViewport
-# at 8 directions x 8 walk frames, 128 px per frame (2x world density), and saves:
+# at 8 directions x 8 walk frames, 160 px per frame (2x world density), and saves:
 #   assets/images/sprites/topdown/<char>_sheet.png
 #   assets/images/sprites/topdown/<char>_sheet.json  (frame grid + pivot + fps)
 #
@@ -53,7 +53,7 @@ func _bake(vp: SubViewport, spec: Dictionary) -> void:
 		var look := TopDownFigure.look_for("zombie", spec["variant"])
 		fig.setup(look)
 		fig.hunch = float(look.get("hunch", 0.85))
-		# build must fit the 128 px cell at 2x: bigger frames clipped the silhouette
+		# build must fit the 160 px cell at 2x: bigger frames clipped the silhouette
 		fig.scale = Vector2.ONE * clampf(float(look.get("build", 1.0)), 0.85, 1.0)
 	fig.weapon = str(spec["weapon"])
 	fig.walk = 1.0

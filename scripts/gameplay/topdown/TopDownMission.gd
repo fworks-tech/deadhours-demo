@@ -1217,7 +1217,7 @@ class FloorView extends Node2D:
 			alt = Color("#301c22")
 		var textured := texture != null
 		if textured:
-			# CC0 photographic surface (see assets/data/asset_sources.json), tinted
+			# REEBOO PSX surface (see assets/data/asset_sources.json), tinted
 			# into the neon-noir grade. The checker read is kept as a light overlay.
 			texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 			draw_texture_rect(texture, rect, true, FLOOR_TINTS.get(floor_key, Color(0.9, 0.94, 1.0)))

@@ -1,11 +1,12 @@
 # Top-Down Gameplay — Dead Hours
 
-Dead Hours is now a **narrative-driven top-down action game**: painterly cutscenes and
-choices carry the story, and the violent beats are playable missions seen from above
-(Hotline Miami camera, pace and lethality).
+Dead Hours is a **narrative survival game with playable top-down action**: painterly
+cutscenes and choices carry the story, and the violent beats become short, lethal
+missions seen from above.
 
-Everything narrative already built stays: the checkpoint graph, flags, relationships,
-the 7 endings, the DEEPTALES validator. Missions are just another checkpoint type.
+The checkpoint graph, flags, relationships, seven endings, and DEEPTALES validation
+remain the narrative spine. Missions are another checkpoint type, and their results
+feed directly back into the story.
 
 ---
 
@@ -15,7 +16,7 @@ the 7 endings, the DEEPTALES validator. Missions are just another checkpoint typ
 | :--- | :--- |
 | One hit kills, both ways | Tension is positioning, not health bars |
 | Dash is the defensive verb | No blocking; escape is movement |
-| Guns are loud, melee is silent | Gunfire alerts everyone in earshot → consequences |
+| Noise scales with the weapon | Fists are silent, bats/knives make localized noise, and guns alert the floor → consequences |
 | Enemies die permanently | Every body is a flag-able consequence |
 | Missions are short (60–180s) | Fits a mobile session; restarts are cheap |
 | The story remembers | Kills, alarms and time become story flags |
@@ -33,9 +34,9 @@ the 7 endings, the DEEPTALES validator. Missions are just another checkpoint typ
 
 **Touch**
 
-- Left half drag: virtual stick for movement
-- Right half drag: aim stick; holding it fires, with auto-aim assist
-- On-screen buttons: restart (top right), interact hint (bottom center)
+- Left stick: movement
+- Right stick: manual aim; releasing it enables nearest-target assist
+- On-screen buttons: HIT/FIRE, DASH, USE, and restart
 
 ---
 
@@ -156,8 +157,9 @@ Consequences already feed the ending logic:
 
 ## 5. Art direction (neon noir)
 
-The gameplay layer is **procedural neon noir** so it can ship without waiting on a
-sprite pipeline, and so it can be replaced asset-by-asset later.
+The gameplay layer blends **procedural neon-noir environments** with painted zombie
+sheets. The procedural figure remains in the codebase, but missing painted textures
+are not automatically replaced today.
 
 | Element | Treatment |
 | :--- | :--- |
@@ -166,7 +168,7 @@ sprite pipeline, and so it can be replaced asset-by-asset later.
 | Walls | Slate `#333d45` with a lit top edge |
 | Void | `#0b0e11` with a faint 128px grid (building mass, not emptiness) |
 | Blood | Layered dark red splatter decals, permanent per mission |
-| Characters | Layered 3/4-top-down figures: shadow, walk cycle, jacket, arms, weapon, face, hair (`TopDownFigure.gd`) |
+| Characters | Painted zombie sheets, Elena's baked player sheet, and procedural NPC figures |
 | Camera | Zoom 1.55, smoothing, 70px look-ahead toward aim, shake on shots |
 | Vignette | Existing `shaders/vignette.gdshader`, intensity 0.32 |
 
@@ -181,18 +183,18 @@ Touch is the primary scheme, desktop is the fallback.
 | Input | Touch | Keyboard |
 |---|---|---|
 | Move | left stick (floating, fixed home ring) | WASD / arrows |
-| Aim | right stick, holds last direction | mouse |
-| Attack | ATTACK button (hold to keep firing) | LMB / J |
+| Aim | right stick; release for nearest-target assist | mouse |
+| Attack | HIT/FIRE button (hold to keep attacking) | LMB / J |
 | Dash | DASH button, edge-triggered, greys out on cooldown | SPACE / SHIFT |
 | Use (door, locker, pickup) | USE button, only appears when something is in range | E |
 
 Both sticks and every button track their own touch index, so you can move,
-aim and attack at the same time. The right stick only aims; it never
-auto-fires. Every control has a home ring so the thumbs can find it without
-looking. Layout is recomputed on resize and can be forced for QA with
-`layout_size`. Verified by `res://tools/TouchControlsTest.tscn` (23 checks:
-layout inside the viewport, dead zones, no auto-fire, dash/interact edge
-consumption, multi-touch).
+aim and attack at the same time. The right stick never auto-fires; releasing
+it enables nearest-target assist. Every control has a home ring so the thumbs
+can find it without looking. Layout is recomputed on resize and can be forced
+for QA with `layout_size`. Verified by `res://tools/TouchControlsTest.tscn`
+(23 checks: layout inside the viewport, dead zones, no auto-fire, dash/interact
+edge consumption, multi-touch).
 
 ### Rooms and objects
 
@@ -274,8 +276,8 @@ Regression test: `res://tools/NpcDialogueTest.tscn` (headless, 25 checks).
 
 ### Combat effects
 
-`TopDownFX.gd` holds every impact beat, all procedural (no audio or texture
-assets needed):
+`TopDownFX.gd` holds every impact beat. Visual effects are procedural, while SFX
+are loaded from `assets/audio/sfx/` and played through `AudioManager`:
 
 | Effect | Trigger | Notes |
 |---|---|---|
@@ -307,43 +309,23 @@ procedural body with a 4-direction, 12-frame painted walk, picking the strip fro
 the enemy's movement (falling back to `facing`) and holding frame 0 when idle.
 Archetypes map to characters: `bloated` → heavy, `runner` → teen, `shambler` →
 fresh_zombie / shopper / old_man (picked from the spawn position so a room is not
-repetitive). The procedural figure remains as fallback if a sheet is missing.
+repetitive). Missing painted textures are not automatically replaced today.
 
 ### Surfaces
 
-Floors and walls use the REEBOO Labs PSX Retro Seamless Textures (free sample,
-royalty-free in games): checker tile, bloody wallpaper, concrete panels,
-herringbone parquet, red brick, cracked concrete and rusty plates, all drawn
-tiled and tinted into the neon-noir grade with a light checker overlay kept for
-readability. Seven 128 px surfaces ship in `assets/images/textures/`.
-
-### Zombies
-
-Enemies wear the GegX painted zombies: `PaintedZombieSprite.gd` replaces the
-procedural body with a 4-direction, 12-frame painted walk, picking the strip from
-the enemy's movement (falling back to `facing`) and holding frame 0 when idle.
-Archetypes map to characters: `bloated` → heavy, `runner` → teen, `shambler` →
-fresh_zombie / shopper / old_man (picked from the spawn position so a room is not
-repetitive). The procedural figure remains as fallback if a sheet is missing.
-
-### Surfaces and licensed assets
-
-Floors use CC0 photographic textures (ambientCG) graded into the neon-noir
-palette, tiled under the existing checker/grime/neon pass; walls use a matching
-brick texture. Every third-party file is registered in `docs/ASSET_LICENSES.md`
-and `assets/data/asset_sources.json` before it ships.
+Floors and walls use textured surfaces tiled and graded into the neon-noir palette,
+with a light checker/grime/neon pass kept for readability. Seven 128 px surfaces
+ship in `assets/images/textures/`. Third-party files are registered in
+`docs/ASSET_LICENSES.md` and `assets/data/asset_sources.json`.
 
 ### Characters
 
-`TopDownFigure.gd` draws every character out of layered shapes, driven by
-`assets/data/characters.json`:
+`TopDownFigure.gd` draws characters from layered shapes and loads baked sheets
+when configured in `assets/data/characters.json`:
 
-- **Player — Elena**: designed from her existing portrait palette (dark auburn
-  ponytail, teal field jacket, rust accent). Walk cycle, weapon swing, hit flash,
-  collapsed corpse.
-- **Shambler**: stooped, one arm reaching, torn shirt, exposed ribs, dragging foot.
-- **Runner**: lean, blood-soaked, arms back, faster and lunges further.
-- **Bloated**: wide silhouette, bald, blotched skin, slow.
+- **Player — Elena**: uses the baked `elena_sheet` for her body animation, with
+  live weapon rendering on top. The procedural blockout remains the fallback.
+- **NPCs**: use their configured procedural palette, facing, name tag, and talk ring.
 
 The infected also *behave* like zombies: shambling gait, body sway, head twitch,
 and a telegraphed lunge (windup, then a burst of speed) when the player is just
@@ -364,7 +346,7 @@ the figure node is the only thing that knows how a body is drawn.
 The blockout figure is baked into a real asset by
 `tools/bake_character_sheets.gd`:
 
-- 8 directions x 8 walk frames, 128 px cells (2x world density), transparent PNG
+- 8 directions x 8 walk frames, 160 × 160 px cells (2x world density), transparent PNG
 - `assets/images/sprites/topdown/<char>_sheet.png` + `_sheet.json` (grid, pivot, fps)
 - `TopDownFigure` loads the sheet automatically and falls back to the blockout
   draw if it is missing, so painted frames can drop straight in later
@@ -386,8 +368,7 @@ Quality gate:
 
 It fails on empty or clipped frames, silhouettes that exceed the cell, feet that
 drift when the character turns, jittery walk cycles, cropped object sprites and
-visible texture seams. Current status: **63 checks, 0 failures**
-(`docs/ASSET_AUDIT.md`).
+visible texture seams. Results are recorded in `docs/ASSET_AUDIT.md`.
 
 Preview the cast: `res://tools/CharacterPreview.tscn`.
 Check the four facings: `res://tools/FacingPreview.tscn`.
@@ -410,7 +391,7 @@ python3 tools/art_pipeline.py postprocess art.png --style neon_noir
 1. Write `assets/data/levels/<id>.json` (copy an existing level as a base).
 2. Add a checkpoint in `assets/data/story.json` with `type: "mission"`,
    `mission_id: "<id>"`, `scene: "res://scenes/gameplay/TopDownMission.tscn"`.
-3. Validate: `python3 tools/validate_story.py` (or the Godot addon).
+3. Validate: `python tools/ci_checks.py` (or the Godot StoryValidator addon).
 4. Playtest: open `scenes/gameplay/TopDownMission.tscn` and set
    `default_mission_id` in the inspector, or run the story to that checkpoint.
 5. QA headless:
@@ -426,10 +407,10 @@ TD_AUTOSTART=1 godot --headless --path . res://scenes/gameplay/TopDownMission.ts
 
 ## 7. Known gaps / next
 
-1. Character sprites are drawn procedurally; a generated sprite sheet should replace
-   the body drawing (the `sprite` art-pipeline kind is ready for it).
-2. No SFX/music yet — the mission uses no audio. Next pass: footsteps, gunshots,
-   melee hit, alarm sting, and a synth loop per mission.
+1. Character animation coverage is partial: painted zombie sheets and Elena's baked
+   player sheet are in use, while NPC animation remains procedural.
+2. Audio assets are present; the final mix, footsteps, and additional melee variations
+   remain follow-up work.
 3. Enemy steering is direct (no navmesh); wide rooms with L-shaped obstacles can
    snag an enemy. Rectangular room layouts avoid it today.
 4. Difficulty knobs (enemy speed, view range, grace period) are per-level JSON fields;

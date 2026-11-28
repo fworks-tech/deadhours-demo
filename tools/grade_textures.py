@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Download the CC0 ambientCG surfaces used by the top-down layer and grade them
-into the neon-noir palette. Regenerates assets/images/textures/*.png and
-assets/data/asset_sources.json. Requires network access.
+"""Legacy ambientCG texture replacement tool.
+
+The shipped top-down surfaces are REEBOO Labs assets. Running this script will
+overwrite them with different ambientCG files and replace the provenance registry.
+Do not run it unless intentionally changing the game's texture provenance.
 
     python3 tools/grade_textures.py
 """
