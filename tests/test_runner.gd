@@ -36,6 +36,7 @@ func _ready() -> void:
 		"test_enemy_cone_retains_clipped_geometry",
 		"test_topdown_decal_caps",
 		"test_choice_requires_rechecked",
+		"test_dialogue_operator_requirements",
 		"test_rejected_choice_overlay",
 		"test_resumed_mission_queued",
 	]:
@@ -538,6 +539,19 @@ func test_choice_requires_rechecked() -> bool:
 	check(FlagsManager.get_flag("trust_elena") == 0, "ineligible choice applies no effects")
 	check(StoryManager.current_checkpoint_id == "probe_a", "ineligible choice does not advance")
 	StoryManager.load_story_data()
+	FlagsManager.reset_all_flags()
+	return true
+
+func test_dialogue_operator_requirements() -> bool:
+	var dialogue = NpcDialogue.new()
+	FlagsManager.reset_all_flags()
+	FlagsManager.set_flag("trust_elena", 2)
+	check(dialogue._requirements_met({"trust_elena": {">=": 2}}),
+		"dialogue accepts a satisfied operator requirement")
+	check(not dialogue._requirements_met({"trust_elena": {">=": 3}}),
+		"dialogue rejects an unsatisfied operator requirement")
+	check(dialogue._requirements_met({}), "dialogue accepts an empty requirement")
+	dialogue.free()
 	FlagsManager.reset_all_flags()
 	return true
 
