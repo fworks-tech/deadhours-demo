@@ -73,6 +73,15 @@ class StoryGateTests(unittest.TestCase):
         self.check_story_without_other_gates()
         self.assertTrue(any("S.next" in error for error in ci_checks.errors))
 
+    def test_padded_checkpoint_declaration_is_rejected(self):
+        self.write_story(
+            '{"start_checkpoint":" S ","total_endings":0,"chapters":{"1":{"checkpoints":{'
+            '" S ":{"next":" T "}," T ":{"type":"end"}'
+            '}}}}'
+        )
+        self.check_story_without_other_gates()
+        self.assertTrue(any("checkpoint id" in error for error in ci_checks.errors))
+
     def test_ci_godot_runs_use_explicit_user_data_directory(self):
         root = Path(__file__).resolve().parent.parent
         workflow = (root / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")

@@ -111,6 +111,8 @@ def check_target(cp_id, source, checkpoints):
 
 
 def check_checkpoint(cp_id, cp, checkpoints):
+    if cp_id != cp_id.strip():
+        errors.append(f"story.json: checkpoint id {cp_id!r} has leading or trailing whitespace")
     next_value = cp.get("next", "")
     if isinstance(next_value, str):
         if next_value.strip():

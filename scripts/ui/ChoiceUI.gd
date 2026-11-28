@@ -88,7 +88,10 @@ func _on_choices_unavailable() -> void:
 	quit_button.text = tr("Quit to Menu")
 	quit_button.custom_minimum_size = Vector2(0, BUTTON_MIN_HEIGHT)
 	quit_button.add_theme_font_size_override("font_size", 18)
-	quit_button.pressed.connect(func(): GameManager.quit_to_menu())
+	quit_button.pressed.connect(func():
+		ChoiceManager.hide_choices()
+		GameManager.quit_to_menu()
+	)
 	_choice_container.add_child(quit_button)
 	_choice_buttons.append(quit_button)
 

@@ -49,16 +49,13 @@ func _process(delta: float) -> void:
 
 func _on_choices_presented(choices: Array) -> void:
 	_ensure_choice_ui()
-	_timer_active = false
 	_current_choices = choices
+	_timer_active = use_choice_timer and choices.size() > 1
+	_timer_remaining = choice_timer_seconds if _timer_active else 0.0
 	if choices.is_empty():
 		choices_unavailable.emit()
 		return
 	choices_shown.emit(choices)
-	
-	if use_choice_timer and choices.size() > 1:
-		_timer_active = true
-		_timer_remaining = choice_timer_seconds
 
 func select_choice(choice_id: String) -> void:
 	var selected: Dictionary = {}

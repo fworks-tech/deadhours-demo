@@ -50,6 +50,7 @@ func _ready() -> void:
 		"test_choice_requires_rechecked",
 		"test_dialogue_operator_requirements",
 		"test_rejected_choice_overlay",
+		"test_choice_timer_starts_before_overlay_signal",
 		"test_no_eligible_choices_offers_recovery",
 		"test_unavailable_choice_ui_offers_menu_recovery",
 		"test_resumed_mission_queued",
@@ -65,13 +66,10 @@ func _test_user_data_is_isolated() -> bool:
 	return _user_data_is_inside(OS.get_user_data_dir(), OS.get_environment("DEADHOURS_TEST_USER_DATA"), OS.get_name())
 
 static func _user_data_is_inside(user_dir: String, root: String, platform: String) -> bool:
-	var normalized_root := root.replace("\\", "/").simplify_path()
+	var normalized_root := root.replace("\\", "/").simplify_path().trim_suffix("/")
 	if normalized_root.is_empty():
 		return false
-	if platform == "Windows" and normalized_root.length() == 3 and normalized_root[1] == ":" and normalized_root[2] == "/":
-		return false
-	normalized_root = normalized_root.trim_suffix("/")
-	if normalized_root.is_empty():
+	if platform == "Windows" and normalized_root.length() == 2 and normalized_root[1] == ":":
 		return false
 	var normalized_user := user_dir.replace("\\", "/").simplify_path().trim_suffix("/")
 	if platform == "Windows":
@@ -82,6 +80,8 @@ static func _user_data_is_inside(user_dir: String, root: String, platform: Strin
 func test_user_data_guard_rejects_roots() -> bool:
 	check(not _user_data_is_inside("C:/Users/player/AppData", "C:/", "Windows"),
 		"Windows drive root is not an approved test directory")
+	check(not _user_data_is_inside("C:/Users/player/AppData", "C:", "Windows"),
+		"Windows drive-only root is not an approved test directory")
 	check(not _user_data_is_inside("/home/player/saves", "/", "Linux"),
 		"filesystem root is not an approved test directory")
 	check(_user_data_is_inside("C:/Temp/deadhours-test-data/Godot/app_userdata/Dead Hours",
@@ -688,6 +688,25 @@ func test_rejected_choice_overlay() -> bool:
 	FlagsManager.reset_all_flags()
 	return true
 
+func test_choice_timer_starts_before_overlay_signal() -> bool:
+	var timer_state := {"active": false}
+	var on_shown := func(_choices): timer_state["active"] = ChoiceManager.is_timer_active()
+	ChoiceManager.choices_shown.connect(on_shown, CONNECT_ONE_SHOT)
+	ChoiceManager.use_choice_timer = true
+	StoryManager.story_data = {"chapters": {"1": {"checkpoints": {
+		"probe_choice": {"id": "probe_choice", "chapter": 1, "type": "choice", "choices": [
+			{"id": "a", "next": "probe_a"},
+			{"id": "b", "next": "probe_a"},
+		]},
+		"probe_a": {"id": "probe_a", "chapter": 1, "type": "cutscene"},
+	}}}}
+	StoryManager.enter_checkpoint("probe_choice")
+	check(timer_state["active"], "choice countdown is active when the overlay is shown")
+	ChoiceManager.use_choice_timer = false
+	ChoiceManager.hide_choices()
+	StoryManager.load_story_data()
+	return true
+
 func test_no_eligible_choices_offers_recovery() -> bool:
 	var counts := {"shown": 0, "unavailable": 0}
 	var on_shown := func(_choices): counts["shown"] += 1
@@ -729,6 +748,7 @@ func test_unavailable_choice_ui_offers_menu_recovery() -> bool:
 	ui._choice_buttons[0].pressed.emit()
 	check(SceneManager._pending_scene == "res://scenes/ui/MainMenu.tscn",
 		"unavailable-choice recovery returns to the main menu")
+	check(not ui.visible, "unavailable-choice recovery hides the overlay before transitioning")
 	ui.free()
 	SceneManager._pending_scene = ""
 	SceneManager._is_transitioning = false
