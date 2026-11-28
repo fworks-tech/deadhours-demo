@@ -432,6 +432,12 @@ func test_topdown_decal_caps() -> bool:
 	var fx: Node = TopDownFX.new()
 	add_child(fx)
 	fx.impact(Vector2.ZERO, Vector2.RIGHT)
+	TopDownFX._sfx_cache.clear()
+	TopDownFX._soft = null
+	TopDownFX._shard = null
+	for player in AudioManager._sfx_pool:
+		player.stop()
+		player.stream = null
 	check(fx._decals.size() == 1, "wall impacts register persistent scorch decals")
 	for i in range(TopDownMission.MAX_DECALS + 1):
 		fx._add_decal(Node2D.new())
