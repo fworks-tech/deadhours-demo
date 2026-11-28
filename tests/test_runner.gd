@@ -432,6 +432,8 @@ func test_topdown_decal_caps() -> bool:
 
 	var fx: Node = TopDownFX.new()
 	add_child(fx)
+	# A real WAV playback can outlive the runner when the full suite is integrated.
+	TopDownFX._sfx_cache["impact_wall"] = null
 	fx.impact(Vector2.ZERO, Vector2.RIGHT)
 	TopDownFX._sfx_cache.clear()
 	TopDownFX._soft = null
