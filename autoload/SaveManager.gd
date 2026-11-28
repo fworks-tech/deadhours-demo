@@ -168,8 +168,17 @@ func _validate_save(data: Dictionary) -> bool:
 			return false
 	if not (data.get("checkpoint", "") is String):
 		return false
-	if int(data.get("chapter", 0)) < 1:
-		return false
+	# Numbers are converted in load_game(); reject hostile types here so a bad
+	# primary falls through to .bak instead of raising mid-load. Omitted fields
+	# keep the defaults applied by load_game().
+	for field in ["chapter", "play_time", "timestamp"]:
+		if not data.has(field):
+			continue
+		var number: Variant = data[field]
+		if typeof(number) != TYPE_INT and typeof(number) != TYPE_FLOAT:
+			return false
+		if field == "chapter" and int(number) < 1:
+			return false
 	var cp_id := String(data.get("checkpoint", ""))
 	if not cp_id.is_empty() and StoryManager.find_checkpoint(cp_id).is_empty():
 		return false
@@ -185,9 +194,9 @@ func get_save_info(slot: int) -> Dictionary:
 	if not _valid_slot(slot):
 		return {}
 	var path := _slot_path(slot)
-	var data := _read_save(path)
+	var data := _prepare_candidate(_read_save(path))
 	if data.is_empty():
-		data = _read_save(path + ".bak")
+		data = _prepare_candidate(_read_save(path + ".bak"))
 	if data.is_empty():
 		return {}
 	return {

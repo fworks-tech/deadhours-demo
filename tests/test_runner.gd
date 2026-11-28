@@ -15,10 +15,13 @@ func _ready() -> void:
 		"test_save_roundtrip_and_backup",
 		"test_v1_migration",
 		"test_slot_bounds",
+		"test_numeric_field_types",
+		"test_omitted_numeric_defaults",
 		"test_flags_merge_and_types",
 		"test_checkpoint_sync",
 		"test_choice_requires_rechecked",
 		"test_rejected_choice_overlay",
+		"test_resumed_mission_queued",
 	]:
 		if call(test_name) != true:
 			failed += 1
@@ -115,6 +118,46 @@ func test_slot_bounds() -> bool:
 	SaveManager.delete_save(1)
 	return true
 
+func test_numeric_field_types() -> bool:
+	SaveManager.delete_save(2)
+	GameManager.current_chapter = 1
+	GameManager.current_checkpoint = "ch1_start"
+	StoryManager.current_checkpoint_id = "ch1_start"
+	SaveManager.save_game(2)
+	SaveManager.save_game(2)  # the first good save becomes .bak
+	var path := "user://saves/save_slot_2.json"
+	for bad_field in ["chapter", "play_time"]:
+		var bad := {
+			"version": 2, "chapter": 1, "play_time": 1.0,
+			"checkpoint": "ch1_start",
+			"story": {"current_checkpoint_id": "ch1_start", "current_chapter": 1},
+			"flags": {},
+		}
+		bad[bad_field] = {}
+		var f := FileAccess.open(path, FileAccess.WRITE)
+		f.store_string(JSON.stringify(bad))
+		f.close()
+		check(not SaveManager._validate_save(bad), bad_field + " with a bad type is rejected")
+		check(SaveManager.load_game(2), "bad " + bad_field + " falls back to the backup")
+	SaveManager.delete_save(2)
+	return true
+
+func test_omitted_numeric_defaults() -> bool:
+	SaveManager.delete_save(3)
+	var path := "user://saves/save_slot_3.json"
+	var data := {
+		"version": 2, "checkpoint": "ch1_start",
+		"story": {"current_checkpoint_id": "ch1_start", "current_chapter": 1},
+		"flags": {},
+	}
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(data))
+	f.close()
+	check(SaveManager.load_game(3), "omitted chapter/play_time still load")
+	check(GameManager.current_chapter == 1 and GameManager.play_time == 0.0, "omitted numeric fields use defaults")
+	SaveManager.delete_save(3)
+	return true
+
 func test_flags_merge_and_types() -> bool:
 	FlagsManager.reset_all_flags()
 	FlagsManager.load_flags({
@@ -178,4 +221,22 @@ func test_rejected_choice_overlay() -> bool:
 	check(counts["shown"] >= 2, "rejected choice re-shows eligible choices")
 	StoryManager.load_story_data()
 	FlagsManager.reset_all_flags()
+	return true
+
+func test_resumed_mission_queued() -> bool:
+	var scene: Node = load("res://scenes/core/GameScene.tscn").instantiate()
+	StoryManager.current_checkpoint = {"type": "mission", "scene": "res://scenes/gameplay/TopDownMission.tscn"}
+	var before := SceneManager.scene_change_completed.get_connections().size()
+	SceneManager._is_transitioning = true
+	scene._resuming_checkpoint = true
+	scene._on_checkpoint_entered("probe_mission")
+	var connections := SceneManager.scene_change_completed.get_connections()
+	check(connections.size() == before + 1, "resumed mission queued during a transition")
+	check(scene._resuming_checkpoint, "resume flag survives until the mission starts")
+	for conn in connections.slice(before):
+		SceneManager.scene_change_completed.disconnect(conn["callable"])
+	SceneManager._is_transitioning = false
+	scene.free()
+	StoryManager.current_checkpoint = {}
+	StoryManager.current_checkpoint_id = ""
 	return true

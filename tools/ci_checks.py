@@ -125,30 +125,34 @@ def check_flag_references(story):
         errors.append("FlagsManager.gd: cannot find _default_flags")
         return
     defaults = set(re.findall(r'"([A-Za-z0-9_]+)"\s*:', match.group(1)))
-    operators = {"set", "add", "sub", "toggle", "clear", "==", "!=", ">", "<", ">=", "<=", "in", "operator", "value"}
+    operations = {"set", "add", "sub", "toggle", "clear"}
     refs = set()
 
-    def scan(node):
+    def scan(node, kind=None):
         if isinstance(node, dict):
+            if kind == "requires":
+                # Keys are flag names; values are scalars or operator objects.
+                refs.update(node)
+                return
             for key, value in node.items():
-                if key in operators:
+                if key in operations:
                     if isinstance(value, dict):
-                        refs.update(k for k in value if k not in operators)
+                        refs.update(value)
                     elif isinstance(value, list):
-                        refs.update(k for k in value if isinstance(k, str) and k not in operators)
+                        refs.update(v for v in value if isinstance(v, str))
                 elif isinstance(value, (dict, list)):
-                    scan(value)
+                    scan(value, kind)
         elif isinstance(node, list):
             for value in node:
-                scan(value)
+                scan(value, kind)
 
     for chapter in story.get("chapters", {}).values():
         for cp in chapter.get("checkpoints", {}).values():
             for key in ("requires", "effects", "on_enter"):
-                scan(cp.get(key, {}))
+                scan(cp.get(key, {}), key)
             for choice in cp.get("choices", []):
                 for key in ("requires", "effects"):
-                    scan(choice.get(key, {}))
+                    scan(choice.get(key, {}), key)
     for flag in sorted(refs - defaults):
         errors.append(f"story.json: flag {flag!r} is not registered in FlagsManager._default_flags")
 
@@ -190,7 +194,23 @@ def check_locale_coverage(story):
             errors.append(f"locale/en.csv: empty en/pt_BR cell for {text[:80]!r}")
 
 
+def verify_flag_scan():
+    # The gate must catch a flag used only in requires, not just in effects.
+    previous = list(errors)
+    errors.clear()
+    check_flag_references({"chapters": {"1": {"checkpoints": {"c": {"choices": [
+        {"requires": {"unregistered_probe_flag": True}},
+        {"requires": {"unregistered_probe_flag": {">=": 2}}},
+    ]}}}}})
+    ok = any("unregistered_probe_flag" in e for e in errors)
+    errors[:] = previous
+    if not ok:
+        print("FAIL ci_checks self-test: requires-only flags are not detected")
+        sys.exit(1)
+
+
 if __name__ == "__main__":
+    verify_flag_scan()
     check_export_presets()
     check_story()
     if errors:

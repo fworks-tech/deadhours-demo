@@ -45,10 +45,15 @@ func _on_checkpoint_entered(checkpoint_id: String) -> void:
 	if cp_type == "mission" and not scene_path.is_empty() and ResourceLoader.exists(scene_path):
 		_update_hud(checkpoint)
 		if _resuming_checkpoint:
-			# enter_checkpoint() loads the scene for a fresh entry; a resumed
-			# save goes straight here, so load it without replaying on_enter.
-			_resuming_checkpoint = false
-			SceneManager.change_scene(scene_path)
+			# Continue fades into GameScene, so SceneManager still considers
+			# itself transitioning and would drop a second change_scene().
+			# Queue the mission until that fade completes; on_enter is not
+			# replayed for a saved checkpoint.
+			if SceneManager.is_transitioning():
+				SceneManager.scene_change_completed.connect(
+					_start_resumed_mission.bind(scene_path), CONNECT_ONE_SHOT)
+			else:
+				_start_resumed_mission(scene_path)
 		return
 	
 	# Clear previous content
@@ -72,6 +77,10 @@ func _on_checkpoint_entered(checkpoint_id: String) -> void:
 	else:
 		# Scene file doesn't exist yet — run dialogue directly
 		_fallback_to_dialogue(checkpoint)
+
+func _start_resumed_mission(scene_path: String) -> void:
+	SceneManager.change_scene(scene_path)
+	_resuming_checkpoint = false
 
 func _fallback_to_dialogue(checkpoint: Dictionary) -> void:
 	# If no scene file exists, show dialogue + choices using built-in UI
