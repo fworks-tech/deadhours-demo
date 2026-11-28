@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Repo checks that need no Godot binary. Run from the project root.
+
+Gates export preset sanity and story graph integrity before the headless
+Godot tests run, so a broken config fails fast on a clean checkout.
+"""
+
+import configparser
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+EXPECTED_ID = "com.fabioritzel.deadhours"
+PLACEHOLDERS = ("placeholder_release_password", "YOUR_DEV_TEAM_ID", "branchingpaths")
+errors = []
+
+
+def check_export_presets():
+    path = ROOT / "export_presets.cfg"
+    parser = configparser.ConfigParser(strict=True, interpolation=None)
+    try:
+        parser.read(path, encoding="utf-8")
+    except configparser.DuplicateSectionError as exc:
+        errors.append(f"export_presets.cfg: duplicate section [{exc.section}]")
+        return
+    except configparser.ParsingError as exc:
+        errors.append(f"export_presets.cfg: parse error: {exc}")
+        return
+
+    presets = [s for s in parser.sections() if s.startswith("preset.") and not s.endswith(".options")]
+    indices = [s.split(".")[1] for s in presets if len(s.split(".")) > 1]
+    if len(indices) != len(set(indices)):
+        errors.append(f"export_presets.cfg: duplicate preset indices: {indices}")
+    if not presets:
+        errors.append("export_presets.cfg: no presets found")
+        return
+
+    versions = set()
+    for section in presets:
+        options = section + ".options"
+        name = parser.get(section, "name", fallback="").strip('"')
+        include = parser.get(section, "include_filter", fallback="").strip('"')
+        for pattern in ("*.json", "*.csv"):
+            if pattern not in include:
+                errors.append(f"{section} ({name}): include_filter missing {pattern}")
+        blob = "\n".join("=".join(pair) for pair in parser.items(options)) + "\n" + str(parser.items(section))
+        for token in PLACEHOLDERS:
+            if token.lower() in blob.lower():
+                errors.append(f"{options}: placeholder/stale value {token!r}")
+        for key in ("package/unique_name", "application/bundle_identifier"):
+            if parser.has_option(options, key):
+                value = parser.get(options, key).strip('"')
+                if value != EXPECTED_ID:
+                    errors.append(f"{options}: {key}={value}, expected {EXPECTED_ID}")
+        if parser.has_option(options, "version/name"):
+            versions.add(parser.get(options, "version/name").strip('"'))
+        if parser.has_option(options, "application/short_version"):
+            versions.add(parser.get(options, "application/short_version").strip('"'))
+    if len(versions) > 1:
+        errors.append(f"export_presets.cfg: inconsistent versions: {sorted(versions)}")
+
+
+def check_story():
+    path = ROOT / "assets" / "data" / "story.json"
+    try:
+        story = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        errors.append(f"story.json: cannot load: {exc}")
+        return
+
+    chapters = story.get("chapters", {})
+    checkpoints = {}
+    for chapter in chapters.values():
+        for cp_id, cp in chapter.get("checkpoints", {}).items():
+            if cp_id in checkpoints:
+                errors.append(f"story.json: duplicate checkpoint id {cp_id}")
+            checkpoints[cp_id] = cp
+
+    start = story.get("start_checkpoint", "")
+    if not start:
+        errors.append("story.json: missing explicit start_checkpoint")
+    elif start not in checkpoints:
+        errors.append(f"story.json: start_checkpoint {start!r} does not exist")
+
+    def target(cp_id, source):
+        if cp_id and cp_id not in checkpoints:
+            errors.append(f"story.json: {source} points to unknown checkpoint {cp_id!r}")
+
+    for cp_id, cp in checkpoints.items():
+        target(cp.get("next", ""), f"{cp_id}.next")
+        if cp.get("type") == "end" and not cp.get("end_type"):
+            errors.append(f"story.json: end checkpoint {cp_id} has no end_type")
+        for choice in cp.get("choices", []):
+            target(choice.get("next", ""), f"{cp_id}/{choice.get('id', '?')}.next")
+
+    end_count = sum(1 for cp in checkpoints.values() if cp.get("type") == "end")
+    if end_count != story.get("total_endings"):
+        errors.append(f"story.json: total_endings={story.get('total_endings')} but {end_count} end checkpoints")
+
+
+if __name__ == "__main__":
+    check_export_presets()
+    check_story()
+    if errors:
+        for error in errors:
+            print(f"FAIL {error}")
+        print(f"ci_checks: {len(errors)} failure(s)")
+        sys.exit(1)
+    print("ci_checks: presets and story graph ok")

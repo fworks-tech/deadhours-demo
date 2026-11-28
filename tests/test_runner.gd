@@ -1,0 +1,112 @@
+# Headless test runner — no .tscn needed.
+# godot --headless --path . --script res://tests/test_runner.gd
+# Godot's exit code ignores script errors, so failures are counted here and
+# passed to quit() explicitly.
+extends SceneTree
+
+var passed := 0
+var failed := 0
+
+func _initialize() -> void:
+	for test_name in [
+		"test_story_validator",
+		"test_declared_start",
+		"test_save_roundtrip_and_backup",
+		"test_slot_bounds",
+		"test_flags_merge_and_types",
+		"test_checkpoint_sync",
+		"test_choice_requires_rechecked",
+	]:
+		if call(test_name) != true:
+			failed += 1
+			push_error("FAIL %s: did not finish (runtime error?)" % test_name)
+	print("Results: %d passed, %d failed" % [passed, failed])
+	quit(1 if failed > 0 else 0)
+
+func check(condition: bool, label: String) -> void:
+	if condition:
+		passed += 1
+	else:
+		failed += 1
+		push_error("FAIL " + label)
+
+func test_story_validator() -> bool:
+	var script := load("res://addons/story_validator/StoryValidator.gd")
+	var result: Dictionary = script.validate_story()
+	check((result.get("errors", []) as Array).is_empty(), "story validator reports no errors")
+	return true
+
+func test_declared_start() -> bool:
+	StoryManager.load_story_data()
+	check(StoryManager.get_entry_checkpoint_id() == "ch1_start", "declared start_checkpoint is used")
+	return true
+
+func test_save_roundtrip_and_backup() -> bool:
+	SaveManager.delete_save(2)
+	GameManager.current_chapter = 1
+	GameManager.current_checkpoint = "ch1_start"
+	GameManager.play_time = 12.0
+	FlagsManager.reset_all_flags()
+	FlagsManager.set_flag("trust_elena", 7)
+	SaveManager.save_game(2)
+
+	FlagsManager.set_flag("trust_elena", 8)
+	SaveManager.save_game(2)
+	var path := "user://saves/save_slot_2.json"
+	check(FileAccess.file_exists(path + ".bak"), "backup written on second save")
+
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("{\"version\": 2, \"sta")
+	f.close()
+	check(SaveManager.load_game(2), "truncated primary falls back to backup")
+	check(FlagsManager.get_flag("trust_elena") == 7, "backup state restored")
+	SaveManager.delete_save(2)
+	check(not FileAccess.file_exists(path) and not FileAccess.file_exists(path + ".bak"), "delete removes save and backup")
+	return true
+
+func test_slot_bounds() -> bool:
+	SaveManager.save_game(-1)
+	SaveManager.save_game(99)
+	check(not FileAccess.file_exists("user://saves/save_slot_-1.json"), "negative slot rejected")
+	check(not FileAccess.file_exists("user://saves/save_slot_99.json"), "out-of-range slot rejected")
+	check(not SaveManager.load_game(99), "out-of-range load rejected")
+	return true
+
+func test_flags_merge_and_types() -> bool:
+	FlagsManager.reset_all_flags()
+	FlagsManager.load_flags({
+		"trust_elena": 4.0,
+		"has_key": true,
+		"met_elena": "yes",
+		"unknown_flag": 9,
+	})
+	check(FlagsManager.get_flag("trust_elena") == 4, "JSON float coerced to int flag")
+	check(FlagsManager.get_flag("has_key") == true, "bool flag loaded")
+	check(FlagsManager.get_flag("supplies") == 3, "missing flag keeps its default")
+	check(not FlagsManager.has_flag("unknown_flag"), "unknown flag ignored")
+	check(FlagsManager.get_flag("met_elena") == false, "wrong type ignored")
+	return true
+
+func test_checkpoint_sync() -> bool:
+	StoryManager.story_data = {"chapters": {"1": {"checkpoints": {
+		"probe_a": {"id": "probe_a", "chapter": 1, "type": "cutscene"},
+		"probe_b": {"id": "probe_b", "chapter": 1, "type": "cutscene"},
+	}}}}
+	StoryManager.enter_checkpoint("probe_a")
+	check(GameManager.current_checkpoint == "probe_a", "GameManager checkpoint follows StoryManager")
+	check(GameManager.current_chapter == 1, "GameManager chapter follows StoryManager")
+	return true
+
+func test_choice_requires_rechecked() -> bool:
+	FlagsManager.reset_all_flags()
+	FlagsManager.set_flag("trust_elena", 0)
+	StoryManager.current_checkpoint = {"choices": [{
+		"id": "locked",
+		"requires": {"met_elena": true},
+		"effects": [{"set": {"trust_elena": 9}}],
+		"next": "probe_b",
+	}]}
+	StoryManager.make_choice("locked")
+	check(FlagsManager.get_flag("trust_elena") == 0, "ineligible choice applies no effects")
+	check(StoryManager.current_checkpoint_id == "probe_a", "ineligible choice does not advance")
+	return true
