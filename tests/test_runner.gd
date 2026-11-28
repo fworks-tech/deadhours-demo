@@ -36,11 +36,10 @@ func _ready() -> void:
 		"test_rejected_choice_overlay",
 		"test_resumed_mission_queued",
 	]:
-		if call(test_name) != true:
+		var result: Variant = await call(test_name) if test_name == "test_topdown_decal_caps" else call(test_name)
+		if result != true:
 			failed += 1
 			push_error("FAIL %s: did not finish (runtime error?)" % test_name)
-	# Let transient particle timers and deferred frees finish before exit.
-	await get_tree().create_timer(1.0).timeout
 	print("Results: %d passed, %d failed" % [passed, failed])
 	get_tree().quit(1 if failed > 0 else 0)
 
@@ -405,7 +404,7 @@ func test_topdown_painted_sprite_hides_figure() -> bool:
 	check(enemy.painted_sprite != null, "painted zombie sprite is created")
 	check(enemy.figure != null and not enemy.figure.visible,
 		"procedural figure is hidden after the painted sprite replaces it")
-	enemy.	free()
+	enemy.free()
 	return true
 
 func test_enemy_cone_retains_clipped_geometry() -> bool:
@@ -417,7 +416,7 @@ func test_enemy_cone_retains_clipped_geometry() -> bool:
 	enemy._update_cone()
 	check(enemy._cone.polygon == clipped,
 		"non-sampled cone update retains the most recent clipped polygon")
-	enemy.	free()
+	enemy.free()
 	return true
 
 func test_topdown_decal_caps() -> bool:
@@ -429,7 +428,7 @@ func test_topdown_decal_caps() -> bool:
 	mission._cap_decals()
 	check(mission.decals.get_child_count() <= TopDownMission.MAX_DECALS,
 		"mission decal cap removes children without deferring the count reduction")
-	mission.	free()
+	mission.free()
 
 	var fx: Node = TopDownFX.new()
 	add_child(fx)
@@ -448,7 +447,13 @@ func test_topdown_decal_caps() -> bool:
 	fx.blood_pool(Vector2.ZERO)
 	var pool: Node2D = fx._decals.back()
 	check(pool.scale.x < 1.0, "blood pool starts small and grows by node scale")
-	fx.	free()
+	var particles_left := func() -> bool:
+		return fx.get_children().any(func(child): return child is CPUParticles2D)
+	var deadline := Time.get_ticks_msec() + 2000
+	while particles_left.call() and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	check(not particles_left.call(), "transient impact particles finish before teardown")
+	fx.free()
 	return true
 
 func test_choice_requires_rechecked() -> bool:
