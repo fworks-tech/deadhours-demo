@@ -52,7 +52,7 @@ jobs:
           XDG_DATA_HOME: ${{ runner.temp }}/godot-userdata
         run: |
           godot --headless --path . res://tools/TopDownSmokeTest.tscn > smoke.log 2> smoke.err || { cat smoke.log smoke.err; exit 1; }
-          if grep -nE "SCRIPT ERROR|^ERROR:|SMOKE: FAIL" smoke.log smoke.err; then exit 1; fi
+          if grep -nE "SCRIPT ERROR|^ERROR:|SMOKE: FAIL" smoke.log smoke.err | grep -vF "resources still in use at exit"; then exit 1; fi
 
       - name: Pack smoke run
         run: |

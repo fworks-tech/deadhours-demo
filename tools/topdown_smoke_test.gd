@@ -27,6 +27,9 @@ func _ready() -> void:
 
 	var p = mission.player
 	_check(mission.enemies.size() >= 9, "expected at least 9 enemies, got %d" % [mission.enemies.size()])
+	if _failed:
+		get_tree().quit(1)
+		return
 	_check(p.weapon_id != "", "player has no starting weapon")
 	_check(p.alive, "player should start alive")
 	print("SMOKE: enemies=", mission.enemies.size(), " start_weapon=", p.weapon_id, " alive=", p.alive)
