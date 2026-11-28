@@ -587,7 +587,7 @@ When the player reaches an `"type": "end"` checkpoint, the engine:
 All player-facing strings go through `tr()` with the English string as the
 key. After writing or editing story data, sync the locale CSVs:
 
-Edit `locale/en.csv` and `locale/pt_BR.csv` directly. Keep the English key
+Edit `locale/en.csv` directly (`en` and `pt_BR` columns). Keep the English key
 unchanged when translating; Godot falls back to English for an empty `pt_BR`
 cell. There is no string-extraction tool in this repository.
 

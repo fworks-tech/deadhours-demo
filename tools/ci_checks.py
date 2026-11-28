@@ -93,7 +93,18 @@ def check_story():
         if cp.get("type") == "end" and not cp.get("end_type"):
             errors.append(f"story.json: end checkpoint {cp_id} has no end_type")
         for choice in cp.get("choices", []):
-            target(choice.get("next", ""), f"{cp_id}/{choice.get('id', '?')}.next")
+            choice_id = choice.get("id", "?")
+            target(choice.get("next", ""), f"{cp_id}/{choice_id}.next")
+            requires = choice.get("requires", {})
+            if isinstance(requires, dict):
+                for flag_name, condition in requires.items():
+                    if isinstance(condition, dict):
+                        for op in condition:
+                            if op not in ("==", "!=", ">", "<", ">=", "<=", "in"):
+                                errors.append(
+                                    f"story.json: {cp_id}/{choice_id}.requires.{flag_name}: "
+                                    f"unknown operator key {op!r}; use {{'<': 3}} form"
+                                )
 
     end_count = sum(1 for cp in checkpoints.values() if cp.get("type") == "end")
     if end_count != story.get("total_endings"):
@@ -103,17 +114,17 @@ def check_story():
 
 
 def check_locale_coverage(story):
-    available = {}
-    for locale in ("en", "pt_BR"):
-        path = ROOT / "locale" / f"{locale}.csv"
-        try:
-            with path.open(encoding="utf-8-sig", newline="") as handle:
-                reader = csv.reader(handle)
-                next(reader, None)
-                available[locale] = {row[0] for row in reader if row}
-        except OSError as exc:
-            errors.append(f"locale/{locale}.csv: cannot load: {exc}")
-            return
+    # en.csv is the only registered source: its `en` and `pt_BR` columns
+    # generate both translations. pt_BR.csv was a byte-identical unused copy.
+    path = ROOT / "locale" / "en.csv"
+    try:
+        with path.open(encoding="utf-8-sig", newline="") as handle:
+            reader = csv.reader(handle)
+            next(reader, None)
+            available = {row[0] for row in reader if row}
+    except OSError as exc:
+        errors.append(f"locale/en.csv: cannot load: {exc}")
+        return
 
     strings = set()
 
@@ -129,9 +140,8 @@ def check_locale_coverage(story):
                 walk(value)
 
     walk(story)
-    for locale, keys in available.items():
-        for text in sorted(strings - keys):
-            errors.append(f"locale/{locale}.csv: missing key {text[:80]!r}")
+    for text in sorted(strings - available):
+        errors.append(f"locale/en.csv: missing key {text[:80]!r}")
 
 
 if __name__ == "__main__":

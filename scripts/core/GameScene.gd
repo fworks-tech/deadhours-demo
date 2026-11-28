@@ -89,7 +89,7 @@ func _on_dialogue_complete(checkpoint: Dictionary) -> void:
 	
 	match cp_type:
 		"choice":
-			ChoiceManager.present_choices(checkpoint)
+			StoryManager.present_choices(checkpoint)
 		"end":
 			StoryManager.handle_ending(checkpoint)
 		"cutscene", _:
@@ -101,7 +101,7 @@ func _connect_content_signals(content: Node) -> void:
 		content.cutscene_finished.connect(func():
 			var cp_type: String = StoryManager.current_checkpoint.get("type", "cutscene")
 			if cp_type == "choice":
-				ChoiceManager.present_choices(StoryManager.current_checkpoint)
+				StoryManager.present_choices(StoryManager.current_checkpoint)
 			elif StoryManager.current_checkpoint.has("next"):
 				StoryManager.advance_to_next_checkpoint()
 		)

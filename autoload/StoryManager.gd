@@ -287,6 +287,7 @@ func get_save_data() -> Dictionary:
 
 func load_from_save(data: Dictionary) -> void:
 	current_checkpoint_id = data.get("current_checkpoint_id", "")
+	current_checkpoint = find_checkpoint(current_checkpoint_id)
 	current_chapter = int(data.get("current_chapter", 1))
 	var history: Array = data.get("story_path_history", [])
 	story_path_history.clear()

@@ -57,8 +57,7 @@ dead-hours/
 │   └── default_theme.tres      # Dark narrative UI theme (mobile-optimized)
 │
 ├── locale/
-│   ├── en.csv                  # English strings
-│   └── pt_BR.csv               # Portuguese (Brazil) strings
+│   └── en.csv                  # en + pt_BR columns (both translations)
 │
 ├── addons/
 │   └── story_validator/

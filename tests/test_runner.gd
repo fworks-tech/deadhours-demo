@@ -67,6 +67,7 @@ func test_save_roundtrip_and_backup() -> bool:
 	f.store_string("{\"version\": 2, \"sta")
 	f.close()
 	check(SaveManager.load_game(2), "truncated primary falls back to backup")
+	check(not StoryManager.current_checkpoint.is_empty(), "loaded save restores checkpoint data")
 	check(FlagsManager.get_flag("trust_elena") == 7, "backup state restored")
 	# A crash between the two renames leaves only .bak; the slot must stay usable.
 	DirAccess.remove_absolute(path)

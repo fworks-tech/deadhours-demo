@@ -11,7 +11,7 @@ neither side silently changes the other. Status: proposed until the studio confi
 | Story graph, flags, endings | `assets/data/story.json` | No `.gd` file contains story text or new flags. |
 | Format definition | `assets/data/story_schema.json` | Schema changes require a save/content compatibility note. |
 | Save files | Game runtime (`user://saves/`) | DEEPTALES never reads or writes player saves. |
-| Localization | `locale/en.csv`, `locale/pt_BR.csv` | English player-facing strings are the keys passed to `tr()`; do not replace them with stable IDs. |
+| Localization | `locale/en.csv` (`en`, `pt_BR` columns) | English player-facing strings are the keys passed to `tr()`; do not replace them with stable IDs. |
 | Art provenance | `assets/data/asset_sources.json` | Every distributed asset has a source/license entry. |
 | Build/signing secrets | Local machine or CI secrets | Never committed; see `EXPORT_GUIDE.md`. |
 
