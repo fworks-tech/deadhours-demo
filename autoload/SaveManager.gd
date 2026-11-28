@@ -53,10 +53,12 @@ func _write_atomic(path: String, data: Dictionary) -> Error:
 	var file := FileAccess.open(tmp, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
-	if not file.store_string(JSON.stringify(data, "\t")):
-		file.close()
-		return ERR_FILE_CANT_WRITE
+	# store_string() returns void on Godot 4.3 — check the file's error instead.
+	file.store_string(JSON.stringify(data, "\t"))
+	var write_err := file.get_error()
 	file.close()
+	if write_err != OK:
+		return write_err
 	if FileAccess.file_exists(path + ".bak"):
 		DirAccess.remove_absolute(path + ".bak")
 	if FileAccess.file_exists(path):
@@ -113,8 +115,8 @@ func _read_save(path: String) -> Dictionary:
 func _migrate(data: Dictionary, version: int) -> Dictionary:
 	match version:
 		1:  # v1 stored the checkpoint only in GameManager, which went stale.
-			var story: Dictionary = data.get("story", {})
-			if not data.has("checkpoint") and story.has("current_checkpoint_id"):
+			var story: Variant = data.get("story", {})
+			if not data.has("checkpoint") and story is Dictionary and story.has("current_checkpoint_id"):
 				data["checkpoint"] = story["current_checkpoint_id"]
 			if not (data.get("flags") is Dictionary):
 				data["flags"] = {}
