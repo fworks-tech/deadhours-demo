@@ -563,9 +563,9 @@ func _cap_decals() -> void:
 	# Bound decal node count so blood pools don't grow forever and decay
 	# frame time on long missions.
 	while decals.get_child_count() > MAX_DECALS:
-		var oldest = decals.get_child(0)
-		if oldest != null:
-			oldest.queue_free()
+		var oldest: Node = decals.get_child(0)
+		decals.remove_child(oldest)
+		oldest.queue_free()
 
 func shake_camera(amount: float) -> void:
 	_shake = maxf(_shake, amount)

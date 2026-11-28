@@ -70,6 +70,8 @@ func _ready() -> void:
 	# infected read bigger/smaller by archetype without changing hitboxes much
 	figure.scale = Vector2.ONE * clampf(float(_look.get("build", 1.0)), 0.85, 1.35)
 	add_child(figure)
+	if painted_sprite != null:
+		figure.visible = false
 
 	idle_phase = randf() * TAU
 	_update_cone()
@@ -334,10 +336,6 @@ func _setup_painted_sprite() -> void:
 	node.setup(self, char_id)
 	add_child(node)
 	painted_sprite = node
-	# Painted sprite replaces the procedural body; hide the figure so zombies
-	# are drawn once and the per-frame figure draw work is skipped.
-	if figure != null:
-		figure.visible = false
 
 func _draw() -> void:
 	if painted_sprite != null:

@@ -29,6 +29,8 @@ func _ready() -> void:
 		"test_normal_ending_waits_for_fallback_dialogue",
 		"test_ending_scene_completion_opens_results",
 		"test_typewriter_accumulator_reset",
+		"test_topdown_painted_sprite_hides_figure",
+		"test_topdown_decal_caps",
 		"test_choice_requires_rechecked",
 		"test_rejected_choice_overlay",
 		"test_resumed_mission_queued",
@@ -392,6 +394,38 @@ func test_typewriter_accumulator_reset() -> bool:
 	check(dialogue._typewriter_accumulator == 0.0, "each dialogue line resets the typewriter accumulator")
 	check(dialogue._visible_characters == 0, "each dialogue line starts with no visible characters")
 	dialogue.queue_free()
+	return true
+
+func test_topdown_painted_sprite_hides_figure() -> bool:
+	var enemy: Node = TopDownEnemy.new()
+	add_child(enemy)
+	check(enemy.painted_sprite != null, "painted zombie sprite is created")
+	check(enemy.figure != null and not enemy.figure.visible,
+		"procedural figure is hidden after the painted sprite replaces it")
+	enemy.queue_free()
+	return true
+
+func test_topdown_decal_caps() -> bool:
+	var mission: Node = TopDownMission.new()
+	mission.decals = Node2D.new()
+	mission.add_child(mission.decals)
+	for i in range(TopDownMission.MAX_DECALS + 1):
+		mission.decals.add_child(Node2D.new())
+	mission._cap_decals()
+	check(mission.decals.get_child_count() <= TopDownMission.MAX_DECALS,
+		"mission decal cap removes children without deferring the count reduction")
+	mission.queue_free()
+
+	var fx: Node = TopDownFX.new()
+	add_child(fx)
+	for i in range(TopDownMission.MAX_DECALS + 1):
+		fx._add_decal(Node2D.new())
+	check(fx._decals.size() <= TopDownMission.MAX_DECALS,
+		"persistent FX decals use the same bounded collection")
+	fx.blood_pool(Vector2.ZERO)
+	var pool: Node2D = fx._decals.back()
+	check(pool.scale.x < 1.0, "blood pool starts small and grows by node scale")
+	fx.queue_free()
 	return true
 
 func test_choice_requires_rechecked() -> bool:
