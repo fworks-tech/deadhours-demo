@@ -293,7 +293,8 @@ func _update_cone() -> void:
 			if not hit.is_empty():
 				p = hit["position"] - global_position
 		pts.append(p)
-	_cone.polygon = pts
+	if clip or _cone.polygon.size() <= 1:
+		_cone.polygon = pts
 	_cone.rotation = facing.angle() + PI * 0.5
 
 func _update_cone_color() -> void:

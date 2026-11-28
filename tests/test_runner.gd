@@ -30,6 +30,7 @@ func _ready() -> void:
 		"test_ending_scene_completion_opens_results",
 		"test_typewriter_accumulator_reset",
 		"test_topdown_painted_sprite_hides_figure",
+		"test_enemy_cone_retains_clipped_geometry",
 		"test_topdown_decal_caps",
 		"test_choice_requires_rechecked",
 		"test_rejected_choice_overlay",
@@ -402,6 +403,18 @@ func test_topdown_painted_sprite_hides_figure() -> bool:
 	check(enemy.painted_sprite != null, "painted zombie sprite is created")
 	check(enemy.figure != null and not enemy.figure.visible,
 		"procedural figure is hidden after the painted sprite replaces it")
+	enemy.queue_free()
+	return true
+
+func test_enemy_cone_retains_clipped_geometry() -> bool:
+	var enemy: Node = TopDownEnemy.new()
+	add_child(enemy)
+	var clipped := PackedVector2Array([Vector2.ZERO, Vector2(0, -100)])
+	enemy._cone.polygon = clipped
+	enemy._cone_tick = 1
+	enemy._update_cone()
+	check(enemy._cone.polygon == clipped,
+		"non-sampled cone update retains the most recent clipped polygon")
 	enemy.queue_free()
 	return true
 
