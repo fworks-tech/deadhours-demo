@@ -100,7 +100,7 @@ static func validate_story() -> Dictionary:
 	# Match the runtime: reachability starts at the declared start_checkpoint,
 	# falling back to the first checkpoint of the lowest-numbered chapter.
 	var declared: String = str(data.get("start_checkpoint", ""))
-	if not declared.is_empty() and all_checkpoints.has(declared):
+	if not declared.is_empty() and all_checkpoints.has(declared) and not all_checkpoints[declared].is_empty():
 		entry_points.append(declared)
 	else:
 		# Same rule as StoryManager.get_entry_checkpoint_id(): only the
@@ -256,6 +256,6 @@ static func _fallback_entry_id(chapters: Dictionary, all_checkpoints: Dictionary
 	if not (cps is Dictionary) or cps.is_empty():
 		return ""
 	var first_id := str(cps.keys()[0])
-	# Pass 1 may have skipped this checkpoint as invalid; a discarded entry
-	# must not hide the missing-entry error.
-	return first_id if all_checkpoints.has(first_id) else ""
+	# Pass 1 may have skipped this checkpoint as invalid; a discarded or empty
+	# entry must not hide the missing-entry error.
+	return first_id if all_checkpoints.has(first_id) and not all_checkpoints[first_id].is_empty() else ""

@@ -102,10 +102,11 @@ The narrative is data-driven. Chapters, checkpoints, dialogue, choices, requirem
 ### Validation
 
 ```bash
+python -m unittest discover -s tools -p "test_*.py" -v
 python tools/ci_checks.py
 ```
 
-Run `tests/TestRunner.tscn` headless with Godot 4.3 for the full regression suite. The CI workflow also runs `tools/TopDownSmokeTest.tscn` and a packed export smoke check.
+Run `tests/TestRunner.tscn` headless with Godot 4.3 for the full regression suite. The runner refuses to write save fixtures unless `DEADHOURS_TEST_USER_DATA` points to an isolated platform user-data root; see the Linux, macOS, and Windows commands at the top of `tests/test_runner.gd`. CI configures this automatically and also runs `tools/TopDownSmokeTest.tscn` and a packed export smoke check.
 
 ### Documentation
 

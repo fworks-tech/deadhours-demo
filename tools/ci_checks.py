@@ -18,6 +18,15 @@ PLACEHOLDERS = ("placeholder_release_password", "YOUR_DEV_TEAM_ID", "branchingpa
 errors = []
 
 
+def _reject_duplicate_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate key {key!r}")
+        result[key] = value
+    return result
+
+
 def check_export_presets():
     path = ROOT / "export_presets.cfg"
     parser = configparser.ConfigParser(strict=True, interpolation=None)
@@ -66,8 +75,8 @@ def check_export_presets():
 def check_story():
     path = ROOT / "assets" / "data" / "story.json"
     try:
-        story = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        story = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_reject_duplicate_keys)
+    except (OSError, ValueError) as exc:
         errors.append(f"story.json: cannot load: {exc}")
         return
 
@@ -85,30 +94,8 @@ def check_story():
     elif start not in checkpoints:
         errors.append(f"story.json: start_checkpoint {start!r} does not exist")
 
-    def target(cp_id, source):
-        if cp_id and cp_id not in checkpoints:
-            errors.append(f"story.json: {source} points to unknown checkpoint {cp_id!r}")
-
     for cp_id, cp in checkpoints.items():
-        target(cp.get("next", ""), f"{cp_id}.next")
-        if cp.get("type") == "end":
-            if not cp.get("end_type"):
-                errors.append(f"story.json: end checkpoint {cp_id} has no end_type")
-        elif not cp.get("next") and not cp.get("choices"):
-            errors.append(f"story.json: dead-end checkpoint {cp_id} has no next and no choices")
-        for choice in cp.get("choices", []):
-            choice_id = choice.get("id", "?")
-            target(choice.get("next", ""), f"{cp_id}/{choice_id}.next")
-            requires = choice.get("requires", {})
-            if isinstance(requires, dict):
-                for flag_name, condition in requires.items():
-                    if isinstance(condition, dict):
-                        for op in condition:
-                            if op not in ("==", "!=", ">", "<", ">=", "<=", "in"):
-                                errors.append(
-                                    f"story.json: {cp_id}/{choice_id}.requires.{flag_name}: "
-                                    f"unknown operator key {op!r}; use {{'<': 3}} form"
-                                )
+        check_checkpoint(cp_id, cp, checkpoints)
 
     end_count = sum(1 for cp in checkpoints.values() if cp.get("type") == "end")
     if end_count != story.get("total_endings"):
@@ -116,6 +103,46 @@ def check_story():
 
     check_locale_coverage(story)
     check_flag_references(story)
+
+
+def check_target(cp_id, source, checkpoints):
+    if cp_id and cp_id not in checkpoints:
+        errors.append(f"story.json: {source} points to unknown checkpoint {cp_id!r}")
+
+
+def check_checkpoint(cp_id, cp, checkpoints):
+    next_value = cp.get("next", "")
+    if isinstance(next_value, str):
+        if next_value.strip():
+            check_target(next_value, f"{cp_id}.next", checkpoints)
+    else:
+        errors.append(f"story.json: {cp_id}.next must be a string")
+    if cp.get("type") == "end":
+        if not cp.get("end_type"):
+            errors.append(f"story.json: end checkpoint {cp_id} has no end_type")
+    elif not (isinstance(next_value, str) and next_value.strip()) and not cp.get("choices"):
+        errors.append(f"story.json: dead-end checkpoint {cp_id} has no next and no choices")
+    for choice in cp.get("choices", []):
+        check_choice(choice, cp_id, checkpoints)
+
+
+def check_choice(choice, cp_id, checkpoints):
+    choice_id = choice.get("id", "?")
+    choice_next = choice.get("next")
+    if not isinstance(choice_next, str) or not choice_next.strip():
+        errors.append(f"story.json: {cp_id}/{choice_id}.next must name a checkpoint")
+    else:
+        check_target(choice_next, f"{cp_id}/{choice_id}.next", checkpoints)
+    requires = choice.get("requires", {})
+    if isinstance(requires, dict):
+        for flag_name, condition in requires.items():
+            if isinstance(condition, dict):
+                for op in condition:
+                    if op not in ("==", "!=", ">", "<", ">=", "<=", "in"):
+                        errors.append(
+                            f"story.json: {cp_id}/{choice_id}.requires.{flag_name}: "
+                            f"unknown operator key {op!r}; use {{'<': 3}} form"
+                        )
 
 
 def check_flag_references(story):
@@ -166,7 +193,15 @@ def check_locale_coverage(story):
         with path.open(encoding="utf-8-sig", newline="") as handle:
             reader = csv.reader(handle)
             next(reader, None)
-            rows = {row[0]: row for row in reader if row}
+            for row in reader:
+                if not row:
+                    continue
+                key = row[0]
+                if key in rows:
+                    errors.append(f"locale/en.csv: duplicate key {key[:80]!r}")
+                if len(row) < 3 or not row[1].strip() or not row[2].strip():
+                    errors.append(f"locale/en.csv: empty en/pt_BR cell for {key[:80]!r}")
+                rows[key] = row
     except OSError as exc:
         errors.append(f"locale/en.csv: cannot load: {exc}")
         return
@@ -188,10 +223,6 @@ def check_locale_coverage(story):
     available = set(rows)
     for text in sorted(strings - available):
         errors.append(f"locale/en.csv: missing key {text[:80]!r}")
-    for text in sorted(strings & available):
-        row = rows[text]
-        if len(row) < 3 or not row[1] or not row[2]:
-            errors.append(f"locale/en.csv: empty en/pt_BR cell for {text[:80]!r}")
 
 
 def verify_flag_scan():
@@ -200,9 +231,11 @@ def verify_flag_scan():
     errors.clear()
     check_flag_references({"chapters": {"1": {"checkpoints": {"c": {"choices": [
         {"requires": {"unregistered_probe_flag": True}},
-        {"requires": {"unregistered_probe_flag": {">=": 2}}},
+        {"requires": {"unregistered_operator_probe_flag": {">=": 2}}},
     ]}}}}})
-    ok = any("unregistered_probe_flag" in e for e in errors)
+    ok = all(any(flag in e for e in errors) for flag in (
+        "unregistered_probe_flag", "unregistered_operator_probe_flag",
+    ))
     errors[:] = previous
     if not ok:
         print("FAIL ci_checks self-test: requires-only flags are not detected")

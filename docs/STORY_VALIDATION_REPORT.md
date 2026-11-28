@@ -17,7 +17,7 @@
 | All 7 endings reachable | ✅ Yes |
 | Dead ends (non-ending with no exit) | ✅ None |
 | Flag references vs `FlagsManager.gd` | ✅ All condition flags defined |
-| CSV translation coverage | ✅ 208 rows (42 UI + 166 story), full en + pt-BR |
+| CSV translation coverage | ✅ 228 rows (44 UI + 184 story), full en + pt-BR |
 
 ---
 
@@ -47,21 +47,26 @@
 
 ## Validation Method
 
-The repo gates (`tools/ci_checks.py` and `StoryValidator.validate_story()`) check:
-1. **Uniqueness** — every checkpoint ID appears exactly once across all chapters
-2. **Link integrity** — every `next` and choice target resolves to a real checkpoint ID
-3. **Reachability** — BFS from `ch1_start`; flags any unreachable node
-4. **Dead ends** — any non-ending checkpoint with no choices and no `next`
-5. **Flag integrity** — every flag token referenced in conditions/set operations exists in `FlagsManager.gd` (73 flags defined)
-6. **i18n coverage** — every `text`/`line`/`description`/`consequence_text` string in the story exists as a key in `locale/en.csv`
+`tools/ci_checks.py` checks:
+1. **Uniqueness** — every checkpoint ID appears exactly once across all chapters, and JSON objects contain no duplicate keys
+2. **Link integrity** — every `next` and choice target resolves to a real checkpoint ID; blank choice destinations are errors
+3. **Dead ends** — any non-ending checkpoint with no choices and no `next`
+4. **Flag integrity** — every flag token referenced in conditions/set operations exists in `FlagsManager.gd` (85 flags defined)
+5. **i18n coverage** — every `text`/`line`/`description`/`consequence_text` string in the story exists as a key in `locale/en.csv`, and every CSV row has a unique key plus nonempty `en` and `pt_BR` cells
+6. **Export presets** — required filters, identifiers, versions, and placeholder values
+
+`StoryValidator.validate_story()` additionally checks scene references, ending metadata, choice structure, and reachability/orphans from the runtime entry checkpoint.
 
 ---
 
 ## How to Re-run
 
 ```bash
+python3 -m unittest discover -s tools -p "test_*.py" -v
 python3 tools/ci_checks.py                       # presets, story graph, locale coverage
 # In Godot: call StoryValidator.validate_story() (Script Editor > File > Run, or CI)
 ```
+
+These commands validate the current files; they do not regenerate this report. After changing story data or locale rows, manually refresh the summary counts, chapter breakdown, ending routes, and CSV row counts above.
 
 Extend the checks in `tools/ci_checks.py` when adding new text-bearing fields to the story schema.
