@@ -21,6 +21,7 @@ const CHOICE_UI_SCENE := preload("res://scenes/ui/ChoiceUI.tscn")
 
 func _ready() -> void:
 	StoryManager.choice_presented.connect(_on_choices_presented)
+	StoryManager.choice_rejected.connect(_on_choice_rejected)
 	_ensure_choice_ui()
 
 func _ensure_choice_ui() -> void:
@@ -55,14 +56,40 @@ func _on_choices_presented(choices: Array) -> void:
 		_timer_remaining = choice_timer_seconds
 
 func select_choice(choice_id: String) -> void:
-	if not _current_choices.any(func(c): return c.get("id", "") == choice_id):
+	var selected: Dictionary = {}
+	for choice in _current_choices:
+		if choice.get("id", "") == choice_id:
+			selected = choice
+			break
+	if selected.is_empty():
 		push_warning("Invalid choice selection: " + choice_id)
 		return
 	
 	_timer_active = false
+	# make_choice() re-checks requires; refuse here too so the overlay is never
+	# hidden for a selection that will be rejected. Accepted choices keep the
+	# hide-before-transition order.
+	if not StoryManager.can_show_choice(selected):
+		_on_choice_rejected(choice_id)
+		return
 	choice_selected.emit(choice_id)
 	choices_hidden.emit()
 	StoryManager.make_choice(choice_id)
+
+func _on_choice_rejected(_choice_id: String) -> void:
+	# select_choice() hid the overlay before make_choice() re-checked the flag
+	# requirement. Show the still-eligible options again so the player is not
+	# stranded at the same checkpoint with no UI.
+	# Rebuild from the checkpoint: a flag flip can make a choice that was
+	# filtered out at presentation time eligible now.
+	var source: Dictionary = StoryManager.current_checkpoint
+	var all_choices: Array = source.get("choices", _current_choices)
+	var eligible := all_choices.filter(func(c): return StoryManager.can_show_choice(c))
+	if eligible.is_empty():
+		# Never leave an empty overlay: keep the last presented set.
+		eligible = _current_choices
+	_current_choices = eligible
+	choices_shown.emit(eligible)
 
 func _on_timer_expired() -> void:
 	# When the timer runs out, select the last (usually "silent/default") choice

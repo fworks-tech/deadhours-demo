@@ -13,16 +13,18 @@ signal checkpoint_scene_loaded(checkpoint_id: String)
 
 var _current_content: Node = null
 var _current_checkpoint_id: String = ""
+var _resuming_checkpoint: bool = false
 
 func _ready() -> void:
 	StoryManager.checkpoint_entered.connect(_on_checkpoint_entered)
 	
 	# If we have a checkpoint, load it
 	if not StoryManager.current_checkpoint_id.is_empty():
+		_resuming_checkpoint = true
 		_on_checkpoint_entered(StoryManager.current_checkpoint_id)
 	else:
-		# Default to chapter 1 start
-		StoryManager.enter_checkpoint("ch1_start")
+		# Use the declared entry point, whatever it is.
+		StoryManager.enter_checkpoint(StoryManager.get_entry_checkpoint_id())
 	
 	scene_ready.emit()
 
@@ -42,6 +44,16 @@ func _on_checkpoint_entered(checkpoint_id: String) -> void:
 	# them into ContentLayer or the scene runs twice.
 	if cp_type == "mission" and not scene_path.is_empty() and ResourceLoader.exists(scene_path):
 		_update_hud(checkpoint)
+		if _resuming_checkpoint:
+			# Continue fades into GameScene, so SceneManager still considers
+			# itself transitioning and would drop a second change_scene().
+			# Queue the mission until that fade completes; on_enter is not
+			# replayed for a saved checkpoint.
+			if SceneManager.is_transitioning():
+				SceneManager.scene_change_completed.connect(
+					func(_target: String): _start_resumed_mission(scene_path), CONNECT_ONE_SHOT)
+			else:
+				_start_resumed_mission(scene_path)
 		return
 	
 	# Clear previous content
@@ -66,6 +78,10 @@ func _on_checkpoint_entered(checkpoint_id: String) -> void:
 		# Scene file doesn't exist yet — run dialogue directly
 		_fallback_to_dialogue(checkpoint)
 
+func _start_resumed_mission(scene_path: String) -> void:
+	SceneManager.change_scene(scene_path)
+	_resuming_checkpoint = false
+
 func _fallback_to_dialogue(checkpoint: Dictionary) -> void:
 	# If no scene file exists, show dialogue + choices using built-in UI
 	# This lets the game run even before all scene files are created
@@ -89,7 +105,7 @@ func _on_dialogue_complete(checkpoint: Dictionary) -> void:
 	
 	match cp_type:
 		"choice":
-			ChoiceManager.present_choices(checkpoint)
+			StoryManager.present_choices(checkpoint)
 		"end":
 			StoryManager.handle_ending(checkpoint)
 		"cutscene", _:
@@ -101,7 +117,7 @@ func _connect_content_signals(content: Node) -> void:
 		content.cutscene_finished.connect(func():
 			var cp_type: String = StoryManager.current_checkpoint.get("type", "cutscene")
 			if cp_type == "choice":
-				ChoiceManager.present_choices(StoryManager.current_checkpoint)
+				StoryManager.present_choices(StoryManager.current_checkpoint)
 			elif StoryManager.current_checkpoint.has("next"):
 				StoryManager.advance_to_next_checkpoint()
 		)

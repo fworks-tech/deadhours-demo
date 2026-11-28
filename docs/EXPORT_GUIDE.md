@@ -66,6 +66,13 @@ graphics/opengl_debug=false
 xr_features/xr_mode=0
 ```
 
+> The committed `export_presets.cfg` is the source of truth: unique preset indices,
+> `include_filter="*.json,*.csv"` (so `story.json` and locale CSVs ship), package
+> `com.fabioritzel.deadhours`, version `1.1.0`. **No keystore password or signing team ID
+> is committed.** Put release secrets in `.godot/export_credentials.cfg` locally or supply
+> them as CI secrets; `.godot/` and keystore files are gitignored. The `keystore/release_*`
+> and `code_sign/development_team` values in the preset are intentionally empty.
+
 ### Testing Checklist — Android
 - [ ] App installs on Android 7+ device
 - [ ] App launches without black screen

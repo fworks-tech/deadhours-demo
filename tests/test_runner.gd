@@ -1,0 +1,290 @@
+# Headless test runner, loaded through TestRunner.tscn so autoload globals
+# resolve. Godot's exit code ignores script errors, so failures are counted
+# here and passed to quit() explicitly.
+# Use an isolated user dir so these fixtures never touch real player saves:
+# XDG_DATA_HOME=/tmp/deadhours-test-data godot --headless --path . res://tests/TestRunner.tscn
+extends Node
+
+var passed := 0
+var failed := 0
+
+func _ready() -> void:
+	for test_name in [
+		"test_story_validator",
+		"test_validator_fallback_entry_fixture",
+		"test_declared_start",
+		"test_save_roundtrip_and_backup",
+		"test_v1_migration",
+		"test_v1_chapter_zero_migration",
+		"test_slot_bounds",
+		"test_numeric_field_types",
+		"test_omitted_numeric_defaults",
+		"test_flags_merge_and_types",
+		"test_checkpoint_sync",
+		"test_choice_requires_rechecked",
+		"test_rejected_choice_overlay",
+		"test_resumed_mission_queued",
+	]:
+		if call(test_name) != true:
+			failed += 1
+			push_error("FAIL %s: did not finish (runtime error?)" % test_name)
+	print("Results: %d passed, %d failed" % [passed, failed])
+	get_tree().quit(1 if failed > 0 else 0)
+
+func check(condition: bool, label: String) -> void:
+	if condition:
+		passed += 1
+	else:
+		failed += 1
+		push_error("FAIL " + label)
+
+func test_story_validator() -> bool:
+	var script: GDScript = load("res://addons/story_validator/StoryValidator.gd")
+	var result: Dictionary = script.validate_story()
+	check((result.get("errors", []) as Array).is_empty(), "story validator reports no errors")
+	return true
+
+func test_validator_fallback_entry_fixture() -> bool:
+	var script: GDScript = load("res://addons/story_validator/StoryValidator.gd")
+	# Pass 1 discards a checkpoint whose value is not an object; the fallback
+	# entry must not resurrect it.
+	var discarded := {"1": {"checkpoints": {"bad": null}}}
+	check(script._fallback_entry_id(discarded, {}) == "",
+		"validator rejects a fallback entry Pass 1 discarded")
+	var collected := {"1": {"checkpoints": {"good": {}}}}
+	check(script._fallback_entry_id(collected, {"good": {}}) == "good",
+		"validator still selects a collected first checkpoint")
+	return true
+
+func test_declared_start() -> bool:
+	StoryManager.load_story_data()
+	check(StoryManager.get_entry_checkpoint_id() == "ch1_start", "declared start_checkpoint is used")
+	# Make the fallback differ from the declared start so the test fails if the
+	# declaration is ignored.
+	StoryManager.story_data = {"start_checkpoint": "ch1_start", "chapters": {"1": {"checkpoints": {
+		"wrong_start": {},
+		"ch1_start": {"id": "ch1_start"},
+	}}}}
+	check(StoryManager.get_entry_checkpoint_id() == "ch1_start", "declared start beats first checkpoint")
+	StoryManager.load_story_data()
+	return true
+
+func test_save_roundtrip_and_backup() -> bool:
+	SaveManager.delete_save(2)
+	GameManager.current_chapter = 1
+	GameManager.current_checkpoint = "ch1_start"
+	StoryManager.current_checkpoint_id = "ch1_start"
+	GameManager.play_time = 12.0
+	FlagsManager.reset_all_flags()
+	FlagsManager.set_flag("trust_elena", 7)
+	SaveManager.save_game(2)
+
+	FlagsManager.set_flag("trust_elena", 8)
+	SaveManager.save_game(2)
+	var path := "user://saves/save_slot_2.json"
+	check(FileAccess.file_exists(path + ".bak"), "backup written on second save")
+
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("{\"version\": 2, \"sta")
+	f.close()
+	check(SaveManager.load_game(2), "truncated primary falls back to backup")
+	check(not StoryManager.current_checkpoint.is_empty(), "loaded save restores checkpoint data")
+	check(FlagsManager.get_flag("trust_elena") == 7, "backup state restored")
+	# A crash between the two renames leaves only .bak; the slot must stay usable.
+	DirAccess.remove_absolute(path)
+	check(SaveManager.has_save(2), "backup-only slot is discoverable")
+	check(SaveManager.load_game(2), "backup-only slot loads")
+	SaveManager.delete_save(2)
+	check(not FileAccess.file_exists(path) and not FileAccess.file_exists(path + ".bak"), "delete removes save and backup")
+	return true
+
+func test_v1_migration() -> bool:
+	SaveManager.delete_save(3)
+	var path := "user://saves/save_slot_3.json"
+	var v1 := {
+		"version": 1,
+		"timestamp": 1.0,
+		"play_time": 5.0,
+		"chapter": 1,
+		"story": {"current_checkpoint_id": "ch1_start", "current_chapter": 1, "story_path_history": []},
+		"flags": {"trust_elena": 6},
+	}
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(v1))
+	f.close()
+	check(SaveManager.load_game(3), "v1 save loads after migration")
+	check(GameManager.current_checkpoint == "ch1_start", "v1 checkpoint migrated")
+	check(GameManager.current_chapter == 1, "v1 chapter preserved")
+	check(FlagsManager.get_flag("trust_elena") == 6, "v1 flags preserved")
+	SaveManager.delete_save(3)
+	return true
+
+func test_v1_chapter_zero_migration() -> bool:
+	SaveManager.delete_save(3)
+	var path := "user://saves/save_slot_3.json"
+	# The v1 writer stored GameManager.current_chapter, which stayed at 0
+	# because only StoryManager's chapter was updated on checkpoint entry.
+	var v1 := {
+		"version": 1,
+		"timestamp": 1.0,
+		"play_time": 5.0,
+		"chapter": 0,
+		"story": {"current_checkpoint_id": "ch1_start", "current_chapter": 2, "story_path_history": []},
+		"flags": {},
+	}
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(v1))
+	f.close()
+	check(SaveManager.load_game(3), "v1 save with chapter 0 loads after migration")
+	check(GameManager.current_chapter == 2, "v1 chapter 0 recovered from the story chapter")
+	check(SaveManager.get_save_info(3).get("chapter", 0) == 2, "save info shows the repaired chapter")
+	SaveManager.delete_save(3)
+	GameManager.current_chapter = 1
+	return true
+
+func test_slot_bounds() -> bool:
+	SaveManager.save_game(-1)
+	SaveManager.save_game(99)
+	check(not FileAccess.file_exists("user://saves/save_slot_-1.json"), "negative slot rejected")
+	check(not FileAccess.file_exists("user://saves/save_slot_99.json"), "out-of-range slot rejected")
+	check(not SaveManager.load_game(99), "out-of-range load rejected")
+	var bad := FileAccess.open("user://saves/save_slot_1.json", FileAccess.WRITE)
+	bad.store_string("{\"version\":-1000000000,\"story\":{},\"flags\":{}}")
+	bad.close()
+	check(not SaveManager.load_game(1), "unsupported low version rejected")
+	SaveManager.delete_save(1)
+	return true
+
+func test_numeric_field_types() -> bool:
+	SaveManager.delete_save(2)
+	GameManager.current_chapter = 1
+	GameManager.current_checkpoint = "ch1_start"
+	StoryManager.current_checkpoint_id = "ch1_start"
+	SaveManager.save_game(2)
+	SaveManager.save_game(2)  # the first good save becomes .bak
+	var path := "user://saves/save_slot_2.json"
+	for bad_field in ["chapter", "play_time"]:
+		var bad := {
+			"version": 2, "chapter": 1, "play_time": 1.0,
+			"checkpoint": "ch1_start",
+			"story": {"current_checkpoint_id": "ch1_start", "current_chapter": 1},
+			"flags": {},
+		}
+		bad[bad_field] = {}
+		var f := FileAccess.open(path, FileAccess.WRITE)
+		f.store_string(JSON.stringify(bad))
+		f.close()
+		check(not SaveManager._validate_save(bad), bad_field + " with a bad type is rejected")
+		check(SaveManager.load_game(2), "bad " + bad_field + " falls back to the backup")
+	SaveManager.delete_save(2)
+	return true
+
+func test_omitted_numeric_defaults() -> bool:
+	SaveManager.delete_save(3)
+	var path := "user://saves/save_slot_3.json"
+	var data := {
+		"version": 2, "checkpoint": "ch1_start",
+		"story": {"current_checkpoint_id": "ch1_start", "current_chapter": 1},
+		"flags": {},
+	}
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(data))
+	f.close()
+	check(SaveManager.load_game(3), "omitted chapter/play_time still load")
+	check(GameManager.current_chapter == 1 and GameManager.play_time == 0.0, "omitted numeric fields use defaults")
+	SaveManager.delete_save(3)
+	return true
+
+func test_flags_merge_and_types() -> bool:
+	FlagsManager.reset_all_flags()
+	FlagsManager.load_flags({
+		"trust_elena": 4.0,
+		"has_key": true,
+		"met_elena": "yes",
+		"unknown_flag": 9,
+	})
+	check(FlagsManager.get_flag("trust_elena") == 4, "JSON float value restored")
+	check(typeof(FlagsManager.get_flag("trust_elena")) == TYPE_INT, "JSON float coerced to int flag")
+	check(FlagsManager.get_flag("has_key") == true, "bool flag loaded")
+	check(FlagsManager.get_flag("supplies") == 3, "missing flag keeps its default")
+	check(not FlagsManager.has_flag("unknown_flag"), "unknown flag ignored")
+	check(FlagsManager.get_flag("met_elena") == false, "wrong type ignored")
+	return true
+
+func test_checkpoint_sync() -> bool:
+	StoryManager.story_data = {"chapters": {"1": {"checkpoints": {
+		"probe_a": {"id": "probe_a", "chapter": 1, "type": "cutscene"},
+		"probe_b": {"id": "probe_b", "chapter": 1, "type": "cutscene"},
+	}}}}
+	StoryManager.enter_checkpoint("probe_a")
+	check(GameManager.current_checkpoint == "probe_a", "GameManager checkpoint follows StoryManager")
+	check(GameManager.current_chapter == 1, "GameManager chapter follows StoryManager")
+	StoryManager.load_story_data()
+	return true
+
+func test_choice_requires_rechecked() -> bool:
+	FlagsManager.reset_all_flags()
+	FlagsManager.set_flag("trust_elena", 0)
+	StoryManager.current_checkpoint_id = "probe_a"
+	StoryManager.current_checkpoint = {"choices": [{
+		"id": "locked",
+		"requires": {"met_elena": true},
+		"effects": [{"set": {"trust_elena": 9}}],
+		"next": "probe_b",
+	}]}
+	StoryManager.make_choice("locked")
+	check(FlagsManager.get_flag("trust_elena") == 0, "ineligible choice applies no effects")
+	check(StoryManager.current_checkpoint_id == "probe_a", "ineligible choice does not advance")
+	StoryManager.load_story_data()
+	FlagsManager.reset_all_flags()
+	return true
+
+func test_rejected_choice_overlay() -> bool:
+	var counts := {"shown": 0, "hidden": 0}
+	ChoiceManager.choices_shown.connect(func(_choices): counts["shown"] += 1)
+	ChoiceManager.choices_hidden.connect(func(): counts["hidden"] += 1)
+	StoryManager.story_data = {"chapters": {"1": {"checkpoints": {
+		"probe_choice": {"id": "probe_choice", "chapter": 1, "type": "choice", "choices": [
+			{"id": "blocked", "requires": {"met_elena": true}, "next": "probe_a"},
+			{"id": "open", "next": "probe_a"},
+			{"id": "newly_open", "requires": {"met_elena": false}, "next": "probe_a"},
+		]},
+		"probe_a": {"id": "probe_a", "chapter": 1, "type": "cutscene"},
+	}}}}
+	FlagsManager.reset_all_flags()
+	FlagsManager.set_flag("met_elena", true)
+	StoryManager.enter_checkpoint("probe_choice")
+	FlagsManager.set_flag("met_elena", false)
+	ChoiceManager.select_choice("blocked")
+	check(counts["hidden"] == 0, "rejected choice does not hide the overlay")
+	check(counts["shown"] >= 2, "rejected choice re-shows eligible choices")
+	check(ChoiceManager.get_current_choices().any(func(c): return c.get("id") == "newly_open"),
+		"rejected choice list rebuilt from the current checkpoint")
+	var order: Array[String] = []
+	ChoiceManager.choice_selected.connect(func(_id: String): order.append("selected"), CONNECT_ONE_SHOT)
+	ChoiceManager.choices_hidden.connect(func(): order.append("hidden"), CONNECT_ONE_SHOT)
+	ChoiceManager.select_choice("open")
+	check(order == ["selected", "hidden"], "accepted choice emits selection before hiding the overlay")
+	StoryManager.load_story_data()
+	FlagsManager.reset_all_flags()
+	return true
+
+func test_resumed_mission_queued() -> bool:
+	var scene: Node = load("res://scenes/core/GameScene.tscn").instantiate()
+	StoryManager.current_checkpoint = {"type": "mission", "scene": "res://scenes/gameplay/TopDownMission.tscn"}
+	var before := SceneManager.scene_change_completed.get_connections().size()
+	SceneManager._is_transitioning = true
+	scene._resuming_checkpoint = true
+	scene._on_checkpoint_entered("probe_mission")
+	var connections := SceneManager.scene_change_completed.get_connections()
+	check(connections.size() == before + 1, "resumed mission queued during a transition")
+	check(connections[-1]["callable"].get_argument_count() == 1,
+		"queued callback accepts the signal's single target argument")
+	check(scene._resuming_checkpoint, "resume flag survives until the mission starts")
+	for conn in connections.slice(before):
+		SceneManager.scene_change_completed.disconnect(conn["callable"])
+	SceneManager._is_transitioning = false
+	scene.free()
+	StoryManager.current_checkpoint = {}
+	StoryManager.current_checkpoint_id = ""
+	return true

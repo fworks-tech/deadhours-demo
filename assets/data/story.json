@@ -1,6 +1,7 @@
 {
   "game_title": "Dead Hours",
   "version": "0.1",
+  "start_checkpoint": "ch1_start",
   "total_endings": 7,
   "chapters": {
     "1": {
@@ -1993,10 +1994,7 @@
               "text": "Draw the horde away from Riverside — alone",
               "character": "player",
               "requires": {
-                "corruption_level": {
-                  "operator": "<",
-                  "value": 3
-                }
+                "corruption_level": { "<": 3 }
               },
               "effects": [
                 {
@@ -2012,10 +2010,7 @@
               "text": "Steal a vehicle and leave — let them sort it out",
               "character": "player",
               "requires": {
-                "corruption_level": {
-                  "operator": ">=",
-                  "value": 3
-                }
+                "corruption_level": { ">=": 3 }
               },
               "effects": [
                 {

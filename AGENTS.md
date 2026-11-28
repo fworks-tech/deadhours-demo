@@ -178,7 +178,7 @@ Edit `theme/default_theme.tres`. All UI scenes use this theme resource.
 Run in the Godot editor. Checks for:
 - Missing `next` references (checkpoint leads nowhere)
 - Orphaned checkpoints (nothing leads to them)
-- Missing scene files (checkpoint references a `.tscn` that doesn't exist)
+- Missing scene files (warning only — the JSON-driven fallback in `GameScene` covers them)
 - Duplicate checkpoint IDs
 - Choices without `next`
 - Endings without `end_type`

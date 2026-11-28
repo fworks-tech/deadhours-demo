@@ -36,7 +36,7 @@ func _populate_credits() -> void:
 	
 	credits_label.text = """
 
-BranchingPaths
+Dead Hours
 A Narrative Choice Mobile Game
 
 === CREATIVE & NARRATIVE ===

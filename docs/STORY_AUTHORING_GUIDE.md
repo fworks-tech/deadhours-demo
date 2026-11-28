@@ -29,7 +29,7 @@ Welcome to the **Narrative Authoring Guide**. This comprehensive documentation e
 
 ## 1. Overview & Architecture
 
-*BranchingPaths* uses a data-driven narrative engine driven by `assets/data/story.json`.
+*Dead Hours* uses a data-driven narrative engine driven by `assets/data/story.json`.
 
 ```
                   ┌──────────────────────┐
@@ -63,7 +63,7 @@ The master story database is stored at `res://assets/data/story.json`. It is str
 
 ```json
 {
-  "game_title": "BranchingPaths",
+  "game_title": "Dead Hours",
   "version": "1.0",
   "total_endings": 6,
   "chapters": {
@@ -587,37 +587,23 @@ When the player reaches an `"type": "end"` checkpoint, the engine:
 All player-facing strings go through `tr()` with the English string as the
 key. After writing or editing story data, sync the locale CSVs:
 
-```bash
-python3 tools/extract_strings.py --write
-```
-
-The tool merges new strings into `locale/en.csv` + `locale/pt_BR.csv`
-without losing existing translations. Fill the empty `pt_BR` cells; Godot
-falls back to English until you do.
+Edit `locale/en.csv` directly (`en` and `pt_BR` columns). Keep the English key
+unchanged when translating; CI rejects an empty `en` or `pt_BR` cell. There is
+no string-extraction tool in this repository.
 
 ---
 
-## 16. The Author CLI (preferred workflow)
+## 16. Authoring and validation today
 
-Hand-editing `story.json` works, but the author CLI is the supported path:
+`assets/data/story.json` is the source of truth. Edit it directly, then gate the
+change before shipping:
 
 ```bash
-python3 tools/author_cli.py init .        # one-time: import existing data -> story_source.jsonc
-# ... write your story in story_source.jsonc (// comments allowed) ...
-python3 tools/author_cli.py validate .    # graph, flags, portraits, balance
-python3 tools/author_cli.py compile .     # -> assets/data/*.json + locale sync
-python3 tools/author_cli.py stats .       # words/branches/endings/flags
-python3 tools/author_cli.py diagram .     # Mermaid flow chart
+python3 tools/ci_checks.py   # graph, end count, presets, start checkpoint
+# In Godot: Script Editor > File > Run on addons/story_validator/StoryValidator.gd
+# or call StoryValidator.validate_story() from the headless test runner
 ```
 
-**Shorthand:** dialogue entries may be plain strings — `"Elena: Three knocks."`
-becomes `{"speaker": "Elena", "text": "Three knocks."}`; a bare string is
-narration. Checkpoint `id`/`chapter` fields are filled in at compile.
-
-**Safety:** compile records hashes of the compiled files. If you hand-edit
-`assets/data/story.json` afterwards, compile refuses until you move those
-edits into the source (or accept `--force`). `init` also refuses to
-overwrite an existing source file.
-
-Everything a source file can contain is documented in the engine sections
-above — the CLI just gives you comments, shorthand, and guardrails on top.
+`tools/author_cli.py` and `tools/extract_strings.py` are not part of this repository;
+commands referencing them in older reports are stale. Everything a checkpoint can
+contain is documented in the engine sections above.

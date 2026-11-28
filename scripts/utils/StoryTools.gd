@@ -240,7 +240,7 @@ static func export_story_graph(story_data: Dictionary = {}) -> Dictionary:
 						})
 	
 	return {
-		"game_title": data.get("game_title", "BranchingPaths"),
+		"game_title": data.get("game_title", "Dead Hours"),
 		"version": data.get("version", "1.0"),
 		"nodes": nodes,
 		"edges": edges,

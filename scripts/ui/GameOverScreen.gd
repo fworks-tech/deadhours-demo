@@ -82,10 +82,10 @@ func _on_play_again_pressed() -> void:
 
 func _on_share_pressed() -> void:
 	_play_click_sfx()
-	var share_text := "I reached the %s ending '%s' in BranchingPaths!" % [ending_type_label.text if ending_type_label else "narrative", title_label.text if title_label else ""]
+	var share_text := tr("I reached the %s ending '%s' in Dead Hours!") % [ending_type_label.text if ending_type_label else "narrative", title_label.text if title_label else ""]
 	DisplayServer.clipboard_set(share_text)
 	if status_label:
-		status_label.text = "Result copied to clipboard!"
+		status_label.text = tr("Result copied to clipboard!")
 
 func _on_main_menu_pressed() -> void:
 	_play_click_sfx()

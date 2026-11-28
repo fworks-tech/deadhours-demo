@@ -7,7 +7,7 @@
 #   - Missing 'next' references
 #   - Choices missing 'next' references
 #   - Endings missing 'end_type' specifications
-#   - Missing scene files on disk (FileAccess check)
+#   - Missing scene files on disk (warning: the story container handles the fallback)
 #   - Orphan checkpoints unreachable from story entry points
 @tool
 extends EditorScript
@@ -82,7 +82,6 @@ static func validate_story() -> Dictionary:
 			warnings.append("Chapter '" + str(chapter_key) + "' has invalid 'checkpoints' dictionary.")
 			continue
 		
-		var is_first_in_chapter := true
 		for cp_id_raw in checkpoints:
 			var cp_id := str(cp_id_raw)
 			var cp = checkpoints[cp_id_raw]
@@ -98,9 +97,19 @@ static func validate_story() -> Dictionary:
 				all_checkpoints[cp_id] = cp
 				checkpoint_chapters[cp_id] = str(chapter_key)
 			
-			if is_first_in_chapter:
-				entry_points.append(cp_id)
-				is_first_in_chapter = false
+	# Match the runtime: reachability starts at the declared start_checkpoint,
+	# falling back to the first checkpoint of the lowest-numbered chapter.
+	var declared: String = str(data.get("start_checkpoint", ""))
+	if not declared.is_empty() and all_checkpoints.has(declared):
+		entry_points.append(declared)
+	else:
+		# Same rule as StoryManager.get_entry_checkpoint_id(): only the
+		# lowest-numbered chapter is considered as the fallback.
+		var fallback := _fallback_entry_id(chapters, all_checkpoints)
+		if not fallback.is_empty():
+			entry_points.append(fallback)
+	if entry_points.is_empty():
+		errors.append("No valid start_checkpoint and no checkpoint in the lowest-numbered chapter")
 	
 	stats["total_checkpoints"] = all_checkpoints.size()
 	
@@ -115,7 +124,9 @@ static func validate_story() -> Dictionary:
 			if not scene_path.is_empty():
 				if not FileAccess.file_exists(scene_path):
 					var missing_scene_msg: String = "Checkpoint '" + cp_id + "': Missing scene file on disk -> '" + scene_path + "'"
-					errors.append(missing_scene_msg)
+					# Missing .tscn files are expected during prototyping: GameScene
+					# renders those checkpoints from JSON instead.
+					warnings.append(missing_scene_msg)
 			else:
 				warnings.append("Checkpoint '" + cp_id + "': Empty scene path specified.")
 		
@@ -232,3 +243,19 @@ static func validate_story() -> Dictionary:
 		"orphans": orphans,
 		"duplicates": duplicate_ids
 	}
+
+static func _fallback_entry_id(chapters: Dictionary, all_checkpoints: Dictionary) -> String:
+	var chapter_keys := chapters.keys()
+	chapter_keys.sort_custom(func(a, b): return int(str(a)) < int(str(b)))
+	if chapter_keys.is_empty():
+		return ""
+	var first_chapter = chapters[chapter_keys[0]]
+	if not (first_chapter is Dictionary):
+		return ""
+	var cps = first_chapter.get("checkpoints", {})
+	if not (cps is Dictionary) or cps.is_empty():
+		return ""
+	var first_id := str(cps.keys()[0])
+	# Pass 1 may have skipped this checkpoint as invalid; a discarded entry
+	# must not hide the missing-entry error.
+	return first_id if all_checkpoints.has(first_id) else ""
