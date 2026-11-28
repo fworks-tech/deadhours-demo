@@ -34,14 +34,6 @@ Dead Hours combines the branching tension of *Until Dawn* with the speed and let
 | **2 — The Gas Station** | Route 9 | Cross an unfamiliar group and learn the cost of making noise | Route 9 |
 | **3 — Riverside** | A walled settlement in the forest | Face the people who claim to keep you safe and decide what survival means | Story-driven finale |
 
-<table>
-  <tr>
-    <td width="33%" valign="top"><img src="assets/images/backgrounds/ch1_hallway_peephole.png" alt="Chapter 1 apartment hallway seen through a peephole" width="100%"><br><sub>Chapter 1 — The First Night</sub></td>
-    <td width="33%" valign="top"><img src="assets/images/backgrounds/ch2_station_night.png" alt="Chapter 2 roadside interior atmosphere" width="100%"><br><sub>Chapter 2 — The Gas Station</sub></td>
-    <td width="33%" valign="top"><img src="assets/images/backgrounds/ch3_riverside_night.png" alt="Chapter 3 moonlit forest atmosphere" width="100%"><br><sub>Chapter 3 — Riverside</sub></td>
-  </tr>
-</table>
-
 ## Play
 
 ### From source
