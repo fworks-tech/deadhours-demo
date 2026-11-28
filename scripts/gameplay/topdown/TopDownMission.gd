@@ -24,6 +24,7 @@ const COLOR_VOID := Color("#07080a")
 const COLOR_WALL := Color("#242a30")
 const COLOR_WALL_EDGE := Color("#3a444d")
 const COLOR_BLOOD := Color("#4c0a10")
+const MAX_DECALS := 64
 
 @export var default_mission_id: String = "ch1_fireescape"
 @export var debug_skip_briefing: bool = false
@@ -425,7 +426,7 @@ func _spawn_player() -> void:
 	player.mission = self
 	player.position = _v(level.get("player", {}).get("spawn", [200, 200]))
 	player.weapon_id = str(level.get("player", {}).get("weapon", "bat"))
-	player.died.connect(_on_player_signal_died)
+	player.died.connect(func(): pass)
 	actors.add_child(player)
 	player.set_weapon(player.weapon_id, -1)
 
@@ -556,6 +557,15 @@ func spawn_blood(at: Vector2, from_dir: Vector2) -> void:
 	blood.dir = from_dir
 	blood.seed = randi()
 	decals.add_child(blood)
+	_cap_decals()
+
+func _cap_decals() -> void:
+	# Bound decal node count so blood pools don't grow forever and decay
+	# frame time on long missions.
+	while decals.get_child_count() > MAX_DECALS:
+		var oldest = decals.get_child(0)
+		if oldest != null:
+			oldest.queue_free()
 
 func shake_camera(amount: float) -> void:
 	_shake = maxf(_shake, amount)
@@ -729,9 +739,6 @@ func on_player_died() -> void:
 	shake_camera(12.0)
 	if overlay_layer:
 		_show_result("YOU DIED", "The building keeps its dead.", true)
-
-func _on_player_signal_died() -> void:
-	pass
 
 func _on_exit_entered(body: Node) -> void:
 	if body == player and not mission_complete and not player_dead:

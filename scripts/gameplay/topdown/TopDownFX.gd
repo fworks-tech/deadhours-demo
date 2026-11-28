@@ -373,9 +373,8 @@ class Pool extends Node2D:
 	func _ready() -> void:
 		z_index = 1
 
-	func _process(_delta: float) -> void:
-		queue_redraw()
-
+	# Draw once: blood pools are static after creation and must not redraw
+	# every frame, or frame time grows monotonically through a mission.
 	func _draw() -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = int(position.x * 11.0 + position.y * 5.0)
