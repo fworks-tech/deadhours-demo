@@ -16,7 +16,7 @@ The zombie outbreak begins at 3:47 AM. You wake to screaming. You have minutes t
 ## Project Structure
 
 ```
-dead-hours/
+.
 ├── project.godot              # Godot project config + autoloads
 ├── export_presets.cfg          # Android + iOS export presets
 ├── icon.svg                    # App icon
@@ -118,7 +118,7 @@ SplashScreen → MainMenu → GameScene
 
 ### For Developers
 
-1. Open the `dead-hours/` folder in Godot 4.3.
+1. Open the project folder (where `project.godot` lives) in Godot 4.3.
 2. All autoloads are registered in `project.godot`.
 3. The main scene flow is: `SplashScreen → MainMenu → GameScene` (and `GameScene → TopDownMission` at mission checkpoints).
 4. The `GameScene` loads checkpoints from `StoryManager` and instantiates the appropriate scene type.
@@ -128,7 +128,7 @@ SplashScreen → MainMenu → GameScene
 
 ```bash
 # From Godot editor
-# 1. Open dead-hours/project.godot
+# 1. Open project.godot
 # 2. Press F5 (Play)
 # 3. The splash screen loads → main menu → new game → story begins
 ```
