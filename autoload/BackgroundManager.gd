@@ -36,14 +36,17 @@ func _load_config() -> void:
 func _load_background_map() -> void:
 	if not FileAccess.file_exists(BACKGROUND_MAP_PATH):
 		return
-	
+
 	var file := FileAccess.open(BACKGROUND_MAP_PATH, FileAccess.READ)
 	if file == null:
 		return
-	
+
 	var json := JSON.new()
 	if json.parse(file.get_as_text()) == OK:
-		_background_map = json.data
+		if json.data is Dictionary:
+			_background_map = json.data
+		else:
+			push_error("BackgroundManager: background map must be a JSON object")
 	file.close()
 
 func get_background(key: String) -> Texture2D:
@@ -66,17 +69,15 @@ func get_background_for_checkpoint(checkpoint: Dictionary) -> Texture2D:
 	if checkpoint.has("background"):
 		return get_background(checkpoint["background"])
 	
-	# Infer from scene path — map scene files to background keys
-	var scene_path: String = checkpoint.get("scene", "")
-	var key := _infer_background_key(scene_path, checkpoint.get("id", ""))
+	# Infer from the checkpoint mapping in assets/data/background_map.json.
+	var checkpoint_id: String = checkpoint.get("id", "")
+	var key := _infer_background_key(checkpoint_id)
 	if not key.is_empty():
 		return get_background(key)
-	
+
 	return null
 
-func _infer_background_key(scene_path: String, checkpoint_id: String) -> String:
-	# Map checkpoint IDs to background keys (data lives in
-	# assets/data/background_map.json, not in code).
+func _infer_background_key(checkpoint_id: String) -> String:
 	if _background_map.has(checkpoint_id):
 		return _background_map[checkpoint_id]
 	
