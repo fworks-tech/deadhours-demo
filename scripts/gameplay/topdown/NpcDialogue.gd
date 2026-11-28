@@ -380,10 +380,10 @@ func _show_choices(list: Array) -> void:
 func _requirements_met(req) -> bool:
 	if typeof(req) != TYPE_DICTIONARY or req.is_empty():
 		return true
-	for key in req.keys():
-		if FlagsManager.get_flag(key) != req[key]:
-			return false
-	return true
+	# Route through the shared eligibility engine so operator blocks
+	# ({ "trust_x": { ">=": 2 } }) work in dialogue the same way as in story
+	# choices, instead of silently failing on anything but plain equality.
+	return FlagsManager.evaluate_requirements(req)
 
 func choose(index: int) -> void:
 	var visible_choices := []
