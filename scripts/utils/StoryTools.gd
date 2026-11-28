@@ -175,7 +175,7 @@ static func count_paths_to_ending(ending_id: String, start_id: String = "ch1_sta
 	# Checkpoint-keyed memoization is valid only for acyclic reachable graphs.
 	# Cyclic graphs keep the path-sensitive traversal so a partial count is
 	# never reused across different ancestor paths.
-	if _is_acyclic(start_id, all_cps, can_reach_target):
+	if _is_acyclic(start_id, ending_id, all_cps, can_reach_target):
 		var memo: Dictionary = {}
 		return _count_paths_dag_dfs(start_id, ending_id, all_cps, memo, can_reach_target)
 	var visited_in_path: Dictionary = {}
@@ -184,7 +184,10 @@ static func count_paths_to_ending(ending_id: String, start_id: String = "ch1_sta
 static func _nodes_reaching_target(target_id: String, all_cps: Dictionary) -> Dictionary:
 	var reverse: Dictionary = {}
 	for checkpoint_id in all_cps:
-		var cp: Dictionary = all_cps.get(checkpoint_id, {})
+		var value: Variant = all_cps.get(checkpoint_id, {})
+		if not value is Dictionary:
+			continue
+		var cp: Dictionary = value
 		if cp.has("next"):
 			var next_id: String = str(cp.get("next", ""))
 			if not next_id.is_empty() and all_cps.has(next_id):
@@ -209,10 +212,13 @@ static func _nodes_reaching_target(target_id: String, all_cps: Dictionary) -> Di
 				queue.append(parent)
 	return reachable
 
-static func _is_acyclic(start_id: String, all_cps: Dictionary, can_reach_target: Dictionary) -> bool:
-	return _visit_for_cycle(start_id, all_cps, {}, can_reach_target)
+static func _is_acyclic(start_id: String, target_id: String, all_cps: Dictionary, can_reach_target: Dictionary) -> bool:
+	return _visit_for_cycle(start_id, target_id, all_cps, {}, can_reach_target)
 
-static func _visit_for_cycle(curr_id: String, all_cps: Dictionary, state: Dictionary, can_reach_target: Dictionary) -> bool:
+static func _visit_for_cycle(curr_id: String, target_id: String, all_cps: Dictionary, state: Dictionary, can_reach_target: Dictionary) -> bool:
+	if curr_id == target_id:
+		state[curr_id] = 2
+		return true
 	var mark: int = state.get(curr_id, 0)
 	if mark == 1:
 		return false
@@ -223,14 +229,14 @@ static func _visit_for_cycle(curr_id: String, all_cps: Dictionary, state: Dictio
 	if cp.has("next"):
 		var next_id: String = str(cp.get("next", ""))
 		if not next_id.is_empty() and all_cps.has(next_id) and can_reach_target.has(next_id):
-			if not _visit_for_cycle(next_id, all_cps, state, can_reach_target):
+			if not _visit_for_cycle(next_id, target_id, all_cps, state, can_reach_target):
 				return false
 	if cp.has("choices") and cp["choices"] is Array:
 		for choice in cp["choices"]:
 			if choice is Dictionary:
 				var choice_next: String = str(choice.get("next", ""))
 				if not choice_next.is_empty() and all_cps.has(choice_next) and can_reach_target.has(choice_next):
-					if not _visit_for_cycle(choice_next, all_cps, state, can_reach_target):
+					if not _visit_for_cycle(choice_next, target_id, all_cps, state, can_reach_target):
 						return false
 	state[curr_id] = 2
 	return true

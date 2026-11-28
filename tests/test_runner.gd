@@ -144,6 +144,8 @@ func test_story_path_counts_are_linear_for_dags() -> bool:
 	checkpoints["dead_a"] = {"next": "dead_b"}
 	checkpoints["dead_b"] = {"next": "dead_a"}
 	checkpoints["S"]["choices"].append({"next": "dead_a"})
+	checkpoints["T"]["next"] = "S"
+	checkpoints["bad"] = null
 	var story := {"chapters": {"1": {"checkpoints": checkpoints}}}
 	check(StoryTools.count_paths_to_ending("T", "S", story) == (1 << 25),
 		"branching DAG path count uses checkpoint memoization")
