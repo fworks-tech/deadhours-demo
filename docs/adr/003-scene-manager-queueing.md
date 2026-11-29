@@ -1,0 +1,51 @@
+# ADR-003: Scene transitions use a single pending-request slot
+
+**Date:** 2026-11-28
+
+**Status:** Accepted
+
+## Context
+
+Story flow, save restoration, ending handling and menu actions can request scene changes
+while a fade is still running. A transition lasts 0.5 seconds out and 0.5 seconds back in.
+Starting another tween reentrantly corrupts the overlay state, while silently dropping the
+request can lose a mission, save or ending transition.
+
+## Decision
+
+`SceneManager.change_scene()` keeps the existing transition exclusive:
+
+- While `_is_transitioning` is true, store the requested path in `_pending_scene`.
+- The pending slot holds one request; the latest request wins.
+- After the active fade completes, emit `scene_change_completed` for the active target,
+  then start the pending request.
+- A queued request runs with the default `fade = true` behavior.
+- `fade = false` changes immediately only when no transition is active.
+- There is no cancellation or priority API.
+
+`_current_scene_path` updates only after `change_scene_to_file()` succeeds. A failed load
+logs an error and does not report the failed path as current.
+
+## Alternatives Considered
+
+| Option | Why Considered | Why Rejected |
+|---|---|---|
+| Drop requests during a transition | Simplest implementation | Can lose story, save or ending navigation |
+| FIFO queue | Preserves every request | Can replay stale destinations after newer player intent |
+| Reentrant transitions | Preserves every request immediately | Produces overlapping tweens and unreliable completion signals |
+
+## Consequences
+
+**Positive:** A transition request is not silently lost, and fade state remains exclusive.
+
+**Negative:** Only the most recent queued destination survives; callers cannot cancel or reprioritize it.
+
+**Neutral:** Callers that need guaranteed ordering must wait for `scene_change_completed` instead of issuing overlapping requests.
+
+## References
+
+- `autoload/SceneManager.gd`
+- `autoload/StoryManager.gd`
+- `autoload/SaveManager.gd`
+- `autoload/GameManager.gd`
+- Issue #34

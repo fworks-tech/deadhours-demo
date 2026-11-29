@@ -76,6 +76,12 @@ JSON stays readable and diffable. Older saves are migrated step by step, newer s
 refused. The chain stays in `SaveManager` even when versions are added, because removing a
 migration strands saves written by that version.
 
+## Additional architecture decisions
+
+- [ADR-002: Autoload initialization order](adr/002-autoload-ordering.md)
+- [ADR-003: SceneManager transition queueing](adr/003-scene-manager-queueing.md)
+- [ADR-004: StoryManager checkpoint indexing](adr/004-checkpoint-indexing.md)
+
 ## Tasks
 
 - [ ] `fix(export)`: rewrite `export_presets.cfg` with unique indices, aligned branding, data filters and no secrets
