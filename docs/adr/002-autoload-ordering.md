@@ -9,7 +9,7 @@
 The runtime uses nine Godot autoloads. Several `_ready()` methods depend on another
 autoload already being initialized: `ChoiceManager` connects to `StoryManager` signals,
 `AudioManager` reads `SettingsManager` values and connects to `StoryManager`, and flag
-defaults must exist before the first story operation runs.
+defaults must exist before the first flag-dependent story operation runs.
 
 Runtime methods also reference other autoloads, but those calls happen after startup. The
 initialization order in `project.godot` is therefore not cosmetic; it is part of the

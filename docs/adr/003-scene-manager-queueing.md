@@ -13,9 +13,13 @@ request can lose a mission, save or ending transition.
 
 ## Decision
 
-`SceneManager.change_scene()` keeps the existing transition exclusive:
+`SceneManager.change_scene()` guards active fades with one pending-request slot, with one
+start-signal exception:
 
 - While `_is_transitioning` is true, store the requested path in `_pending_scene`.
+- `scene_change_started` fires before `_is_transitioning` becomes true. A synchronous
+  handler that requests another faded scene can start a second tween, so callers must not
+  request a scene synchronously from that signal.
 - The pending slot holds one request; the latest request wins.
 - After the active fade completes, emit `scene_change_completed` for the active target,
   then start the pending request.
@@ -24,7 +28,9 @@ request can lose a mission, save or ending transition.
 - There is no cancellation or priority API.
 
 `_current_scene_path` updates only after `change_scene_to_file()` succeeds. A failed load
-logs an error and does not report the failed path as current.
+logs an error and does not report the failed path as current. `_perform_scene_change()`
+still returns normally, so both fade paths emit `scene_change_completed` for the failed
+target; the signal is not proof that the scene loaded.
 
 ## Alternatives Considered
 
@@ -40,7 +46,7 @@ logs an error and does not report the failed path as current.
 
 **Negative:** Only the most recent queued destination survives; callers cannot cancel or reprioritize it.
 
-**Neutral:** Callers that need guaranteed ordering must wait for `scene_change_completed` instead of issuing overlapping requests.
+**Neutral:** Waiting for `scene_change_completed` alone does not guarantee ordering when another request is pending. A synchronous completion handler can start a new request before the manager drains the pending one, so callers must coordinate through a single transition owner.
 
 ## References
 

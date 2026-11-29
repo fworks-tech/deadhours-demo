@@ -20,10 +20,12 @@ remain compatible with that fixture pattern.
 
 - IDs are exact, case-sensitive strings. They are not normalized or rewritten.
 - Indexed lookup is the normal path and is expected to be O(1).
-- If the index misses, `find_checkpoint()` performs a compatibility scan for synthetic
-  checkpoints registered directly on `story_data`.
+- If the index misses, `find_checkpoint()` performs a compatibility scan for newly added
+  synthetic checkpoint IDs registered directly on `story_data`. Replacing or removing an
+  already indexed checkpoint requires rebuilding the index.
 - `start_checkpoint` wins when it names a valid checkpoint. Otherwise entry falls back to
-  the first checkpoint in the lowest-numbered chapter.
+  the first checkpoint in the lowest-numbered chapter. If that chapter has no checkpoints,
+  the result is an empty string; lookup does not continue to later chapters.
 - Duplicate checkpoint IDs are invalid. The validator and CI gates must reject them rather
   than relying on index overwrite order.
 
