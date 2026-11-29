@@ -42,9 +42,9 @@ target; the signal is not proof that the scene loaded.
 
 ## Consequences
 
-**Positive:** A transition request is not silently lost, and fade state remains exclusive.
+**Positive:** Normal requests during an active fade cannot replace the active tween, and the latest pending destination is retained.
 
-**Negative:** Only the most recent queued destination survives; callers cannot cancel or reprioritize it.
+**Negative:** Earlier pending requests are overwritten without start or completion signals. Only the most recent queued destination survives; callers cannot cancel or reprioritize it.
 
 **Neutral:** Waiting for `scene_change_completed` alone does not guarantee ordering when another request is pending. A synchronous completion handler can start a new request before the manager drains the pending one, so callers must coordinate through a single transition owner.
 
